@@ -4,7 +4,9 @@ name: libraries
 # other packages that tarjim/overrides.txt lifts) to the newest releases, run the checks against
 # them on Windows and Linux, look for known vulnerabilities, and propose the change as a pull
 # request with the results. When the repository does not let workflows open pull requests, the
-# same report is opened as an issue. Nothing reaches people until a release.
+# same report is opened as an issue. When the checks and the audit both pass, the pull request
+# merges itself and the older weekly ones it replaces are closed (2026-11-30: the owner asked that
+# libraries move without anyone pushing a file by hand). Nothing reaches people until a release.
 #
 # The audit runs twice: with the accepted list (.github/audit-known.txt), as CI does, and without
 # it, through scripts/advisories.py, which fails this workflow when an accepted advisory is no
@@ -52,6 +54,11 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      # ffmpeg, as in CI: without it every run failed on tests the libraries never touched.
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - if: runner.os == 'Windows'
+        run: choco install ffmpeg -y --no-progress
       - uses: astral-sh/setup-uv@v7
       - run: uv pip install --system --torch-backend cpu -c tarjim/constraints.txt --overrides tarjim/overrides.txt -e ".[dev]"
       - run: ruff check tarjim tests
@@ -159,6 +166,13 @@ jobs:
           git commit -m "Move the tested library versions to this week's releases" -- tarjim/constraints.txt tarjim/overrides.txt
           if git push --force origin "$branch" &&
              gh pr create --base "$BASE" --head "$branch" --title "$title" --body-file body.md; then
+            for old in $(gh pr list --state open --search "Tested library versions in:title" \
+                           --json number,headRefName --jq ".[] | select(.headRefName != \"$branch\") | .number"); do
+              gh pr close "$old" --delete-branch --comment "Replaced by $title."
+            done
+            if [ "$GATES" = "success" ] && [ "$AUDIT" = "success" ]; then
+              gh pr merge "$branch" --squash --delete-branch
+            fi
             exit 0
           fi
           echo "A pull request could not be opened; opening an issue with the same report."
