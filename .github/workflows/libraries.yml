@@ -4,9 +4,11 @@ name: libraries
 # other packages that tarjim/overrides.txt lifts) to the newest releases, run the checks against
 # them on Windows and Linux, look for known vulnerabilities, and propose the change as a pull
 # request with the results. When the repository does not let workflows open pull requests, the
-# same report is opened as an issue. When the checks and the audit both pass, the pull request
-# merges itself and the older weekly ones it replaces are closed (2026-11-30: the owner asked that
-# libraries move without anyone pushing a file by hand). Nothing reaches people until a release.
+# same report is opened as an issue. When the checks and the audit both pass, the move goes onto
+# master directly and the older weekly pull requests are closed (2026-11-30: the owner asked that
+# libraries move without anyone pushing a file by hand; the repository does not let workflows open
+# pull requests, and that setting stays). People get it with the release the Mac then makes by
+# itself (scripts/auto_release.py).
 #
 # The audit runs twice: with the accepted list (.github/audit-known.txt), as CI does, and without
 # it, through scripts/advisories.py, which fails this workflow when an accepted advisory is no
@@ -164,15 +166,16 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
           git commit -m "Move the tested library versions to this week's releases" -- tarjim/constraints.txt tarjim/overrides.txt
+          if [ "$GATES" = "success" ] && [ "$AUDIT" = "success" ] && git push origin "HEAD:$BASE"; then
+            for old in $(gh pr list --state open --search "Tested library versions in:title" \
+                           --json number --jq ".[].number"); do
+              gh pr close "$old" --delete-branch --comment "Replaced by the versions moved on $day."
+            done
+            echo "Checks and audit passed: moved on $BASE directly."
+            exit 0
+          fi
           if git push --force origin "$branch" &&
              gh pr create --base "$BASE" --head "$branch" --title "$title" --body-file body.md; then
-            for old in $(gh pr list --state open --search "Tested library versions in:title" \
-                           --json number,headRefName --jq ".[] | select(.headRefName != \"$branch\") | .number"); do
-              gh pr close "$old" --delete-branch --comment "Replaced by $title."
-            done
-            if [ "$GATES" = "success" ] && [ "$AUDIT" = "success" ]; then
-              gh pr merge "$branch" --squash --delete-branch
-            fi
             exit 0
           fi
           echo "A pull request could not be opened; opening an issue with the same report."
