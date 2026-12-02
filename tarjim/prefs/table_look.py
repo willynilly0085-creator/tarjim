@@ -57,6 +57,8 @@ ADVANCED_LOOK: tuple[Spec, ...] = (
     Spec("look.speaker_palette", "ألوان المتكلم الثاني والثالث والرابع", "colours", PALETTE,
          tier=ADVANCED),
     on_off("look.staged_reveal", "كلام المتكلم الثاني يطلع لما يبدأ يتكلم", True, ADVANCED),
+    # each word lights as the person reaches it (render/lit.py); off by default (2026-12-02)
+    on_off("look.word_by_word", "الكلمات تضيء مع الكلام", False),
     amount("look.mark_size", "حجم الشعار", 4.5, (3.0, 7.0, 0.5)),
     amount("look.mark_opacity", "وضوح الشعار", 85, (40, 100, 5)),
     pick("look.mark_side", "جهة الشعار", ("left", "right"), ADVANCED),

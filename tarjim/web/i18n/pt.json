@@ -653,6 +653,8 @@
   "hint_look.speaker_palette": "The first speaker uses the text colour.",
   "pref_look.staged_reveal": "The second speaker appears when they speak",
   "hint_look.staged_reveal": "Off: both lines appear together.",
+  "pref_look.word_by_word": "As palavras acendem com a fala",
+  "hint_look.word_by_word": "Cada palavra da legenda acende quando a fala chega a ela. Em vídeos com legendas gravadas.",
   "pref_look.mark_size": "Mark size",
   "hint_look.mark_size": "A share of the video's short side.",
   "pref_look.mark_opacity": "Mark strength",

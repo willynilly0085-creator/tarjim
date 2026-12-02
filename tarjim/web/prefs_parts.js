@@ -7,7 +7,8 @@ import { el } from "./ui.js";
 
 export const PARTS = {
   look: [
-    { id: "text", keys: ["look.font", "look.size_wide", "look.size_tall", "look.text_colour", "look.bold"] },
+    { id: "text", keys: ["look.font", "look.size_wide", "look.size_tall", "look.text_colour", "look.bold",
+      "look.word_by_word"] },
     { id: "box", keys: ["look.style", "look.box_colour", "look.box_opacity", "look.box_padding",
       "look.outline_width", "look.outline_colour", "look.shadow", "look.soft_edge"] },
     { id: "place", keys: ["look.position", "look.bottom_margin_wide", "look.bottom_margin_tall",

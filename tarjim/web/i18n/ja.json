@@ -653,6 +653,8 @@
   "hint_look.speaker_palette": "The first speaker uses the text colour.",
   "pref_look.staged_reveal": "The second speaker appears when they speak",
   "hint_look.staged_reveal": "Off: both lines appear together.",
+  "pref_look.word_by_word": "話すと単語が光る",
+  "hint_look.word_by_word": "字幕の各単語が、話がそこに届いたときに光ります。字幕を焼き込んだ動画で。",
   "pref_look.mark_size": "Mark size",
   "hint_look.mark_size": "A share of the video's short side.",
   "pref_look.mark_opacity": "Mark strength",
