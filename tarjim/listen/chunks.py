@@ -7,6 +7,8 @@ also hears the end of the piece before it (listen/lead.py), and the labels of ne
 are linked from what both heard there (listen/links.py): one person, one speaker.
 """
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextvars import copy_context
 from dataclasses import replace
 from itertools import pairwise
 
@@ -17,7 +19,13 @@ from tarjim.listen.lead import lead_of, pieces_of
 from tarjim.listen.links import named
 from tarjim.listen.merge import Heard, Piece, agreed
 from tarjim.listen.minutes import OVERRUN, SLIPPED, ended, read_back, room, unslipped
-from tarjim.listen.sized import CHUNK_SECONDS, TAIL_SHARE, chunk_seconds, is_long
+from tarjim.listen.sized import (
+    CHUNK_SECONDS,
+    PIECES_AT_ONCE,
+    TAIL_SHARE,
+    chunk_seconds,
+    is_long,
+)
 from tarjim.listen.vote import SIMILAR, norm
 from tarjim.scripts import split_words
 
@@ -126,15 +134,32 @@ def listen_one(span: Span, listen_span: ListenSpan) -> Heard:
         return listen_span(*span)
 
 
+def heard_together(asked: list[Span], listen_span: ListenSpan, at_once: int) -> list[Heard]:
+    """The pieces' hearings, in order, up to at_once asked at the same time (2026-12-02: a
+    two-hour clip heard one piece after another took over an hour before translation began).
+    A piece's hearing needs nothing from the one before it: each hears its own lead of sound."""
+    if at_once <= 1:
+        return [listen_one(span, listen_span) for span in asked]
+    with ThreadPoolExecutor(max_workers=at_once) as pool:
+        # each piece runs as part of the job: its pause and cancel apply, as for the passes
+        futures = {pool.submit(copy_context().run, listen_one, span, listen_span): k
+                   for k, span in enumerate(asked)}
+        heard: dict[int, Heard] = {}
+        for future in as_completed(futures):
+            heard[futures[future]] = future.result()
+            print(f"listening: {len(heard)} of {len(asked)} pieces heard", flush=True)
+    return [heard[k] for k in range(len(asked))]
+
+
 def listen_in_chunks(duration: float, regions: list[Span], listen_span: ListenSpan,
                      target: float | None = None) -> Heard:
     """Each piece heard on its own; one after the first from a little before it (2026-11-09)."""
     cut = spans(duration, regions, target)
     size = chunk_seconds() if target is None else target
-    heard = []
-    for k, (start, end) in enumerate(cut):
-        lead_s = lead_of(cut, k, regions, size)
-        heard.append((lead_s, listen_one((start - lead_s, end), listen_span)))
+    leads = [lead_of(cut, k, regions, size) for k in range(len(cut))]
+    asked = [(start - lead_s, end) for (start, end), lead_s in zip(cut, leads, strict=True)]
+    together = heard_together(asked, listen_span, PIECES_AT_ONCE.get())
+    heard = list(zip(leads, together, strict=True))
     pieces = pieces_of(cut, heard)
     if len(pieces) > 1:
         print(f"listening: {len(pieces)} pieces, cut in pauses", flush=True)

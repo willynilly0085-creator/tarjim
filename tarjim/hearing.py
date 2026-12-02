@@ -113,6 +113,7 @@ def listen_video(video: Path, audio: Path) -> Heard:
 
 def listen_with(provider: str, video: Path, audio: Path) -> Heard:
     from tarjim.listen.chunks import is_long, listen_in_chunks
+    from tarjim.listen.sized import heard_by
 
     if provider == "local":
         from tarjim.engines.local_listen import listen_file
@@ -126,7 +127,9 @@ def listen_with(provider: str, video: Path, audio: Path) -> Heard:
         return once(media.audio_bytes(video, start, end if end > start else None))
 
     regions = speech_regions_of(audio) if is_long(duration) else []
-    return listen_in_chunks(duration, regions, listen_span)
+    with heard_by(provider):
+        return listen_in_chunks(duration, regions, listen_span)
+
 
 
 def cloud_listener(provider: str) -> Callable[[bytes], Heard]:
