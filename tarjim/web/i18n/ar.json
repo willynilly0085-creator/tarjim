@@ -653,6 +653,8 @@
   "hint_look.speaker_palette": "المتكلم الأول بلون الكلام.",
   "pref_look.staged_reveal": "كلام المتكلم الثاني يطلع لما يبدأ يتكلم",
   "hint_look.staged_reveal": "طافي: السطرين يطلعون مع بعض.",
+  "pref_look.word_by_word": "الكلمات تضيء مع الكلام",
+  "hint_look.word_by_word": "كل كلمة في الترجمة تضيء لما يوصلها الكلام. في الفيديو اللي تنكتب عليه الترجمة.",
   "pref_look.mark_size": "حجم الشعار",
   "hint_look.mark_size": "نسبة من أقصر جهة في الفيديو.",
   "pref_look.mark_opacity": "وضوح الشعار",

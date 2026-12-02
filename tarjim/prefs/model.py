@@ -35,6 +35,7 @@ class Look:
     side_margin: int
     speaker_palette: str
     staged_reveal: bool
+    word_by_word: bool
     mark_size: float
     mark_opacity: int
     mark_side: str

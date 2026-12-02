@@ -653,6 +653,8 @@
   "hint_look.speaker_palette": "The first speaker uses the text colour.",
   "pref_look.staged_reveal": "The second speaker appears when they speak",
   "hint_look.staged_reveal": "Off: both lines appear together.",
+  "pref_look.word_by_word": "Les mots s'allument à la parole",
+  "hint_look.word_by_word": "Chaque mot du sous-titre s'allume quand la parole l'atteint. Dans les vidéos aux sous-titres incrustés.",
   "pref_look.mark_size": "Mark size",
   "hint_look.mark_size": "A share of the video's short side.",
   "pref_look.mark_opacity": "Mark strength",

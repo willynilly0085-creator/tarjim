@@ -1,6 +1,14 @@
+from dataclasses import replace
+
 from tarjim.models import Cue, Word
 from tarjim.render.ass import Canvas, render_ass
 from tarjim.render.srt import RLM, render_srt
+
+
+def unlit(width: int, height: int) -> Canvas:
+    """Drawn without each word lighting (look.word_by_word), so the text reads as written."""
+    usual = Canvas(width, height)
+    return replace(usual, look=replace(usual.look, word_by_word=False))
 
 
 def test_portrait_gets_bigger_text_and_higher_margin() -> None:
@@ -12,7 +20,7 @@ def test_portrait_gets_bigger_text_and_higher_margin() -> None:
 
 def test_ass_uses_real_resolution_and_dialogue_dashes() -> None:
     cues = [Cue(1.0, 2.5, text="إيه؟ || إيه.")]
-    ass = render_ass(cues, Canvas(720, 1280))
+    ass = render_ass(cues, unlit(720, 1280))
     assert "PlayResX: 720" in ass and "PlayResY: 1280" in ass
     assert "- إيه؟" in ass and "\\N" in ass
 
@@ -23,7 +31,7 @@ def dialogue(reply_at: float) -> Cue:
 
 
 def test_reply_line_appears_when_its_speaker_starts_talking() -> None:
-    ass = render_ass([dialogue(46.8)], Canvas(720, 1280))
+    ass = render_ass([dialogue(46.8)], unlit(720, 1280))
     events = [line for line in ass.splitlines() if line.startswith("Dialogue:")]
     assert len(events) == 2
     assert "0:00:46.80" in events[0] and "\\1a&HFF&\\3a&HFF&}" in events[0]
@@ -74,7 +82,7 @@ def test_arabic_subtitles_let_libass_order_mixed_latin_words() -> None:
 
 
 def test_a_backslash_in_the_text_is_not_an_ass_command() -> None:
-    ass = render_ass([Cue(0, 2, text=r"C:\Next \N folder")], Canvas(1280, 720))
+    ass = render_ass([Cue(0, 2, text=r"C:\Next \N folder")], unlit(1280, 720))
     event = next(line for line in ass.splitlines() if line.startswith("Dialogue:"))
     assert "\\" not in event.split(",,", 1)[1].split("}", 1)[1]
 

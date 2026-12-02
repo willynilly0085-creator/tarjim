@@ -2,9 +2,10 @@ from dataclasses import dataclass, field
 
 from tarjim.lines import display_lines
 from tarjim.models import Cue
+from tarjim.render import lit as lights
 from tarjim.render.canvas import Canvas, Move
 from tarjim.render.paint import alpha_at, ass_colour, tag_colour
-from tarjim.render.stages import reveal_at
+from tarjim.render.stages import reveal_at, speaks_in_parts
 from tarjim.render.timecode import ass_time
 from tarjim.render.voices import BACK_TO_MAIN, Voices, line_voices, voices
 from tarjim.rules import DEFAULT_RULES, Rules
@@ -84,6 +85,7 @@ class Paint:
     spots: dict[tuple[float, float], Spot] = field(default_factory=dict)
     fade_ms: int = FADE_MS
     main: str = BACK_TO_MAIN
+    lit: bool = False  # each word lights as the person reaches it (render/lit.py)
 
     def fade(self, start: float, end: float) -> int:
         """A line cut short by a scene change fades a quarter of its time at most (2026-11-09)."""
@@ -93,30 +95,56 @@ class Paint:
 def paint_for(cues: list[Cue], canvas: Canvas) -> Paint:
     look = canvas.look
     edge = "" if canvas.boxed else f"\\blur{look.soft_edge:g}"
-    return Paint(LETTERS_ONLY if canvas.boxed else EVERYTHING, voices(cues, look), edge,
+    hide, show = LETTERS_ONLY if canvas.boxed else EVERYTHING
+    if look.word_by_word:  # a hidden reply hides its words not yet reached too
+        hide, show = hide + "\\2a&HFF&", show + f"\\2a{lights.DIM}"
+        edge += f"\\2a{lights.DIM}"
+    return Paint((hide, show), voices(cues, look), edge,
                  {(s, e): (m, t) for s, e, m, t in canvas.moves}, look.fade_ms,
-                 tag_colour(look.text_colour))
+                 tag_colour(look.text_colour), look.word_by_word)
 
 
 def event_lines(cue: Cue, rules: Rules, paint: Paint | None = None) -> list[str]:
     paint = paint or Paint()
     mark = RLM if rules.rtl else ""
-    shown = display_lines(cue.text, rules)
-    lines = [f"{colour}{mark}{clean(line)}{mark}" for colour, line in zip(
-        line_voices(cue, len(shown), paint.voices, paint.main), shown, strict=True)]
+    shown = [clean(line) for line in display_lines(cue.text, rules)]
+    colours = line_voices(cue, len(shown), paint.voices, paint.main)
+    if paint.lit:
+        colours = [lights.own_faded(colour) for colour in colours]
     moment, spot = reveal_at(cue, rules), paint.spots.get((cue.start, cue.end))
+    drawn = lighted(cue, shown, moment, rules.spaced) if paint.lit else (shown, shown)
+    waiting_lines, arriving_lines = ([f"{colour}{mark}{line}{mark}" for colour, line in zip(
+        colours, texts, strict=True)] for texts in drawn)
     if moment is None:
         both = paint.fade(cue.start, cue.end)
-        return [event(cue.start, cue.end, fade(both, both, paint.edge) + "\\N".join(lines), spot)]
+        body = fade(both, both, paint.edge) + "\\N".join(waiting_lines)
+        return [event(cue.start, cue.end, body, spot)]
     hide, show = paint.alphas
-    *first, last = lines
+    *first, last = waiting_lines
     before, after = paint.fade(cue.start, moment), paint.fade(moment, cue.end)
     waiting = "\\N".join([*first, f"{{{hide}}}" + last])
     # libass reads \t(0,0,...) as the whole event: with no fade the line shows at once (2026-11-09)
     reveal = f"{{{hide}\\t(0,{after},{show})}}" if after else f"{{{show}}}"
-    arriving = "\\N".join([*first, reveal + last])
+    *said, coming = arriving_lines
+    arriving = "\\N".join([*said, reveal + coming])
     return [event(cue.start, moment, fade(before, 0, paint.edge) + waiting, spot),
             event(moment, cue.end, fade(0, after, paint.edge) + arriving, spot)]
+
+
+def lighted(cue: Cue, shown: list[str], moment: float | None,
+            spaced: bool) -> tuple[list[str], list[str]]:
+    """The shown lines with each word's moment, as the line's one event draws them, or as each
+    of its two does when the last speaker's line waits for them (render/lit.py)."""
+    sources = lights.words_of_lines(cue, len(shown), speaks_in_parts(cue))
+    if moment is None:
+        heard = [w for words in {id(ws): ws for ws in sources}.values() for w in words]
+        one = lights.paced(shown, lights.spoken(heard, cue.start, cue.end), cue.start, spaced)
+        return one, one
+    *first, last = shown
+    heard = [w for words in sources[:-1] for w in words]
+    before = lights.paced(first, lights.spoken(heard, cue.start, moment), cue.start, spaced)
+    coming = lights.paced([last], lights.spoken(sources[-1], moment, cue.end), moment, spaced)
+    return [*before, last], [*map(lights.all_lit, first), *coming]
 
 
 def event(start: float, end: float, body: str, spot: Spot | None = None) -> str:
