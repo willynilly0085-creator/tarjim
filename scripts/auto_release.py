@@ -119,7 +119,9 @@ def publish(version: str, notes: str) -> None:
     run("git", "push", "-q", "origin", tag)
     folder = Path(tempfile.mkdtemp(prefix="tarjim-release-"))
     addon = run(sys.executable, "-P", "scripts/firefox_addon.py").splitlines()[-1]
-    files = run(sys.executable, "-P", "scripts/release_files.py", tag, str(folder)).splitlines()
+    # release_files imports release_key beside it, which -P leaves off the path (2026-12-02)
+    files = run(sys.executable, "-P", "scripts/release_files.py", tag, str(folder),
+                env={"PYTHONPATH": str(WORK / "scripts")}).splitlines()
     run("gh", "release", "create", tag, "--title", version, "--notes", notes, addon, *files)
 
 
