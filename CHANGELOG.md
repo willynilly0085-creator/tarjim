@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.1.33 (2026-12-02)
+
+- **Words light up as they are spoken.** Each word of a burned-in subtitle lights as the speech
+  reaches it, and a word not yet reached is drawn in its own colour, faded, so nothing is added to
+  the picture. A translation does not keep its source's word order, so the light sweeps the
+  translation in reading order at the pace of the words the person actually said in that line: it
+  stops in their pauses and the line is all lit with their last word. A second speaker's reply
+  stays hidden until they begin, then lights at their pace. On by default (Settings, the text's
+  look, "Words light up as they are spoken"); .srt files are unchanged.
+- **A long clip is heard about four times faster with a paid key.** A clip is heard in pieces of
+  about 75 seconds, and they went one after another: the owner's two-hour clip waited about an
+  hour and a half before its translation began. With a Vertex AI key or OpenAI, four pieces are
+  now heard at the same time; on ten minutes of that clip hearing took 103 seconds instead of 418,
+  with the same words heard (2,021 and 2,032). A free key still hears one piece at a time, since
+  its low limit per minute would refuse the rest. The log says how many pieces are heard.
+- **Libraries brought up to date** (43 of them) after the checks passed on Windows, Linux and the
+  owner's Mac, with no known vulnerability: accelerate 1.15.0 to 1.16.0, annotated-doc 0.0.6 to
+  0.0.7, certifi 2026.10.23 to 2026.11.20, charset-normalizer 3.5.2 to 3.5.3, cloudpickle 3.1.2 to
+  3.1.3, cython 3.3.1 to 3.3.2, decorator 5.3.1 to 5.3.2, demucs 4.1.0 to 4.0.1/4.1.0, dora-search
+  new to 0.1.13, edge-tts 7.3.1 to 7.4.1, filelock 4.2.10 to 4.3.2, fish-audio-sdk 1.4.0 to 1.7.0,
+  google-auth 2.62.2 to 2.63.1, google-genai 3.3.0 to 3.6.1, httpcore2 2.16.0 to 2.16.2, httpx
+  0.28.1 to 0.29.0, httpx-ws 0.9.0 to 0.10.0, httpx2 2.16.0 to 2.16.2, huggingface-hub 2.4.0 to
+  2.5.0, librosa 0.11.0/1.0.1 to 1.0.1, nagisa 0.3.1 to 0.3.2, narwhals 2.28.0 to 2.29.0, numpy
+  1.26.4/2.5.4 to 2.5.5, omegaconf new to 2.4.0, openunmix new to 1.3.0, packaging 26.3 to 26.4,
+  platformdirs 4.14.5 to 4.14.9, pydantic 2.14.3 to 2.14.4, pydantic-core 2.50.4 to 2.50.5,
+  python-multipart 0.0.33 to 0.0.34, pyyaml 6.0.3 to 6.0.4, regex 2026.11.9 to 2026.11.25,
+  retrying new to 1.4.2, scipy 1.17.1/1.18.1 to 1.18.1, silero-vad 6.2.3 to 6.3, soxr 1.1.0 to
+  1.2.0, sse-starlette 3.7.0 to 3.7.1, submitit new to 1.5.4, telethon 1.45.0 to 1.46.0,
+  transformers 5.23.0 to 5.24.1, treetable new to 0.2.6, typer 0.29.1 to 0.29.3, uvicorn 0.54.0 to
+  0.55.0.
+
 ## 1.1.32 (2026-11-26)
 
 - **A man with a raised voice is no longer summarised as a woman.** Iran's president, speaking
