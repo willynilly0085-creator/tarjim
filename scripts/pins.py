@@ -27,12 +27,16 @@ LIFTED: dict[str, str] = {}
 # Only for working out the pins: people get the newest PyTorch for their card, so the libraries
 # around it are pinned as they resolve beside a current one (Intel Macs stop at PyTorch 2.2).
 TORCH_AS_INSTALLED = "torch>=2.6 ; platform_machine != 'x86_64' or sys_platform != 'darwin'\n"
+# Libraries held below a version, each with why. Transformers 5.25 brought `kernels`, which runs
+# code fetched from a model repository; tarjim loads only pinned model files and keeps it out
+# (tests/test_model_pins.py). The weekly move stopped there on 2026-12-05.
+HELD = {"transformers": "<5.25"}
 
 
 def compile_pins(extra: list[str], folder: Path) -> None:
     lifted, torch = folder / "lifted.txt", folder / "torch.txt"
     lifted.write_text("".join(f"{name}{spec}\n" for name, spec in LIFTED.items()))
-    torch.write_text(TORCH_AS_INSTALLED)
+    torch.write_text(TORCH_AS_INSTALLED + "".join(f"{name}{spec}\n" for name, spec in HELD.items()))
     subprocess.run(["uv", "pip", "compile", str(ROOT / "pyproject.toml"), "--extra", "dub",
                     "--universal", "--python-version", python(), "--no-annotate", "--no-header",
                     "--quiet", "--overrides", str(lifted), "-c", str(torch), "-o", str(FILE),

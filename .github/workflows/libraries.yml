@@ -59,8 +59,17 @@ jobs:
       # ffmpeg, as in CI: without it every run failed on tests the libraries never touched.
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      # Chocolatey's feed sometimes does not answer (2026-12-05): asked again, and the job stops
+      # here, plainly, if ffmpeg is still missing, rather than failing fifteen tests later.
       - if: runner.os == 'Windows'
-        run: choco install ffmpeg -y --no-progress
+        run: |
+          foreach ($try in 1..3) {
+            choco install ffmpeg -y --no-progress
+            if (Get-Command ffmpeg -ErrorAction SilentlyContinue) { break }
+            refreshenv; if (Get-Command ffmpeg -ErrorAction SilentlyContinue) { break }
+            Start-Sleep -Seconds 20
+          }
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { throw "ffmpeg did not install" }
       - uses: astral-sh/setup-uv@v7
       - run: uv pip install --system --torch-backend cpu -c tarjim/constraints.txt --overrides tarjim/overrides.txt -e ".[dev]"
       - run: ruff check tarjim tests
