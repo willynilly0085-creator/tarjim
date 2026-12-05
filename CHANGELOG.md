@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.34 (2026-12-05)
+
+- **Libraries brought up to date** (13 of them), released by itself once the checks passed on
+  Windows, Linux and the owner's Mac and no known vulnerability was found: cryptography 50.0.2 to
+  51.0.1, edge-tts 7.4.1 to 7.4.2, filelock 4.3.2 to 4.3.3, fish-audio-sdk 1.7.0 to 1.10.0,
+  google-auth 2.63.1 to 2.63.3, google-genai 3.6.1 to 3.7.0, httpcore2 2.16.2 to 2.18.0, httpx2
+  2.16.2 to 2.18.0, huggingface-hub 2.5.0 to 2.6.0, idna 3.20 to 3.21, narwhals 2.29.0 to 2.30.0,
+  opentelemetry-api 1.45.2 to 1.46.1, regex 2026.11.25 to 2026.12.2.
+
 ## 1.1.33 (2026-12-02)
 
 - **Words light up as they are spoken.** Each word of a burned-in subtitle lights as the speech
