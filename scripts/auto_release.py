@@ -16,6 +16,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 WORK = Path(__file__).resolve().parents[1]
@@ -130,6 +131,8 @@ def release() -> str | None:
     """What the owner is told, or None when there is nothing to say."""
     last = fresh()
     pinned, others = unreleased(last)
+    print(f"{time.strftime('%F %T')} last {last}; libraries moved: {pinned}; others: {others}",
+          flush=True)  # what was decided, in the task's log (2026-12-05: two runs left no trace)
     if not pinned:
         return None
     if others:
@@ -137,7 +140,8 @@ def release() -> str | None:
         return (f"المكتبات الجديدة ما نزلت بإصدار: فيه تعديلات ثانية ما انطلقت بعد "
                 f"({', '.join(others[:5])}). أطلقها بنفسك.") if told_once(head) else None
     if busy():
-        return None  # one heavy run at a time on this Mac: tried again tomorrow
+        print("a heavy run is going on this Mac: tried again tomorrow", flush=True)
+        return None
     gates()
     version, notes = bump(last)
     publish(version, notes)
