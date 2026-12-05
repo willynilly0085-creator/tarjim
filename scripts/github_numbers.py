@@ -74,12 +74,16 @@ def lines(days: Days, yesterday: str, stars: int, installed: dict[str, int]) -> 
     day = days.get(yesterday, {})
     people = sum(max(d["clones"] - d["checks"], 0) for d in days.values())
     since = min(days, default=yesterday)
-    return ["تنزيلات ترجم من GitHub:",
-            f"• أمس: {max(day.get('clones', 0) - day.get('checks', 0), 0)} تنزيل من غير فحوص "
-            f"GitHub ({day.get('checks', 0)} من الفحوص)، و{day.get('visitors', 0)} زوار للصفحة",
-            "• ملفات التثبيت من بدينا نعدّها: " + "، ".join(
+    # "clones" are copies of the code, not installs: tarjim run from source fetches each release
+    # and robots copy public code (2026-12-05: the owner read 30 "downloads" as 30 people).
+    return ["ترجم في GitHub:",
+            "• ملفات التثبيت (تثبيت جديد) من بدينا نعدّها: " + "، ".join(
                 f"{system} {count}" for system, count in installed.items()),
-            f"• من {since}: {people} تنزيل من غير فحوص GitHub",
+            f"• أمس: {max(day.get('clones', 0) - day.get('checks', 0), 0)} نسخ للكود من "
+            f"{day.get('cloners', 0)} جهاز، بدون فحوص GitHub ({day.get('checks', 0)} من الفحوص). "
+            "النسخ مو تثبيتات: فيها نسخ ترجم اللي تحدّث نفسها وبرامج تنسخ المستودعات",
+            f"• زوار الصفحة أمس: {day.get('visitors', 0)}",
+            f"• نسخ الكود من {since}: {people}، بدون فحوص GitHub",
             f"• النجوم: {stars}", ""]
 
 

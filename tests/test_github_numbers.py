@@ -63,9 +63,10 @@ def test_the_report_counts_people_without_githubs_own_checks() -> None:
             "2026-11-21": {"clones": 29, "cloners": 16, "visits": 3, "visitors": 2, "checks": 1}}
     said = "\n".join(numbers.lines(days, "2026-11-21", stars=1,
                                    installed={"ويندوز": 4, "ماك ولينكس": 2}))
-    assert "أمس: 28 تنزيل من غير فحوص GitHub (1 من الفحوص)، و2 زوار للصفحة" in said
-    assert "من 2026-11-20: 59 تنزيل" in said
-    assert "ملفات التثبيت من بدينا نعدّها: ويندوز 4، ماك ولينكس 2" in said and "النجوم: 1" in said
+    assert "أمس: 28 نسخ للكود من 16 جهاز، بدون فحوص GitHub (1 من الفحوص)" in said
+    assert "زوار الصفحة أمس: 2" in said
+    assert "نسخ الكود من 2026-11-20: 59" in said
+    assert "من بدينا نعدّها: ويندوز 4، ماك ولينكس 2" in said and "النجوم: 1" in said
 
 
 def test_nothing_is_kept_or_said_as_numbers_when_gh_does_not_answer(
