@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.35 (2026-12-08)
+
+- **Libraries brought up to date** (5 of them), released by itself once the checks passed on
+  Windows, Linux and the owner's Mac and no known vulnerability was found: fish-audio-sdk 1.10.0
+  to 1.12.0, httpcore2 2.18.0 to 2.18.1, httpx2 2.18.0 to 2.18.1, regex 2026.12.2 to 2026.12.6,
+  uvicorn 0.55.0 to 0.56.0.
+
 ## 1.1.34 (2026-12-05)
 
 - **Libraries brought up to date** (13 of them), released by itself once the checks passed on
