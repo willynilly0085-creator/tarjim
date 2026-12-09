@@ -13,6 +13,7 @@ import re
 import shutil
 import subprocess
 import sys
+import sysconfig
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -61,12 +62,20 @@ def needs(supported: str) -> str:
     return f" (تحتاج بايثون 3.{found[1]})" if found and int(found[1]) > OUR_MINOR else ""
 
 
+def audited(*source: str) -> set[tuple[str, str, str, str]]:
+    report = json.loads(run("uvx", "--quiet", "pip-audit", "--progress-spinner", "off", "-f",
+                            "json", *source) or "{}")
+    return {(d["name"], d.get("version", ""), v["id"], ",".join(v.get("fix_versions") or []))
+            for d in report.get("dependencies", []) for v in d.get("vulns", [])}
+
+
 def vulnerabilities() -> list[str]:
-    report = json.loads(run("uvx", "--quiet", "pip-audit", "--disable-pip", "--no-deps",
-                            "--progress-spinner", "off", "-f", "json", "-r", str(PINS)) or "{}")
+    """The tested versions, and everything installed here: PyTorch's family and yt-dlp float to
+    their newest and are not in the tested list, so they are audited where they are installed
+    (2026-12-09: the owner asked that the check cover everything tarjim runs)."""
     accepted = set(re.findall(r"^([A-Z][A-Z0-9-]+) ", KNOWN.read_text(encoding="utf-8"), re.M))
-    found = {(d["name"], d["version"], v["id"], ",".join(v.get("fix_versions") or []))
-             for d in report.get("dependencies", []) for v in d.get("vulns", [])}
+    found = (audited("--disable-pip", "--no-deps", "-r", str(PINS))
+             | audited("--path", sysconfig.get_paths()["purelib"]))
     return [f"{name} {version}: {vid} (الإصلاح {fix or 'غير موجود'})"
             for name, version, vid, fix in sorted(found) if vid not in accepted]
 
