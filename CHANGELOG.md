@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.36 (2026-12-12)
+
+- **Subtitles no longer drift when one hearing ran slow.** A clip is heard three times and the
+  hearings are voted on; when they placed the same lines far apart, the hearing with the most
+  words stood, even one whose times ran past the end of the clip. On a Chinese phone call one
+  hearing ran about 40% slow and lines were shown up to 19 s from where they were said. Now the
+  fullest hearing that fits the clip stands: on that call the largest shift fell to about 1 s and
+  the lines came back in the order they were said.
+
 ## 1.1.35 (2026-12-08)
 
 - **Libraries brought up to date** (5 of them), released by itself once the checks passed on

@@ -25,10 +25,10 @@ from tarjim import guards
 from tarjim.asr.base import Transcript
 from tarjim.asr.sanity import implausible
 from tarjim.job import Job
-from tarjim.listen.chunks import CLAMPED, placeable
+from tarjim.listen.chunks import placeable
 from tarjim.listen.coverage import Gap, Hearing, open_gaps
 from tarjim.listen.gemini_listen import Utterance
-from tarjim.listen.merge import Fill, Heard
+from tarjim.listen.merge import CLAMPED, Fill, Heard
 from tarjim.listen.placed import Placed, by_time, placed
 from tarjim.models import Word
 
