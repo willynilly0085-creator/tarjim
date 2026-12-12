@@ -1,9 +1,10 @@
 """The vote over listening passes, for every script and any number of passes (2026-11-08)."""
+from dataclasses import replace
 from itertools import permutations
 
 from tarjim.asr.sanity import implausible, plausible_line
 from tarjim.listen.gemini_listen import Utterance
-from tarjim.listen.merge import agreed, sane, spoken
+from tarjim.listen.merge import CLAMPED, agreed, sane, settled, spoken
 from tarjim.listen.recover import fuller
 from tarjim.listen.vote import majority, vote
 from tarjim.models import Word
@@ -97,3 +98,17 @@ def test_the_order_of_the_passes_does_not_change_the_vote() -> None:
     first, settled = vote([a, b, c]), agreed([a, b, c])
     assert all(vote(list(p)) == first for p in permutations([a, b, c]))
     assert all(agreed(list(p)) == settled for p in permutations([a, b, c]))
+
+
+def test_the_fullest_pass_is_not_one_that_heard_past_its_piece() -> None:
+    """A Chinese phone call, 2026-12-12: one pass of three ran 40% slow and kept its last lines
+    at the piece's edge; chosen for its words, 73% of the lines were not found where timed."""
+    said = [f"第{k}句话我们说了" for k in range(20)]
+    right = [U(k * 4.0, k * 4.0 + 3.0, "S1", text) for k, text in enumerate(said)]
+    later = [U(u.start + 2.0, u.end + 2.0, "S1", u.text) for u in right]
+    slow = [U(u.start * 1.4, u.end * 1.4, "S1", u.text + "啊" * (k < 5))
+            for k, u in enumerate(right)]
+    slow[-2:] = [replace(u, start=80.0, end=80.3, prior=CLAMPED) for u in slow[-2:]]
+    assert settled([], [right, slow, later]) == right
+    assert settled([], [right[:-1], slow]) == right[:-1]  # the one that fits, though shorter
+    assert settled([], [slow, slow]) == slow  # every pass overran: the fullest still stands

@@ -17,7 +17,7 @@ from tarjim.job import checkpoint
 from tarjim.listen.gemini_listen import Utterance
 from tarjim.listen.lead import lead_of, pieces_of
 from tarjim.listen.links import named
-from tarjim.listen.merge import Heard, Piece, agreed
+from tarjim.listen.merge import CLAMPED, Heard, Piece, agreed
 from tarjim.listen.minutes import OVERRUN, SLIPPED, ended, read_back, room, unslipped
 from tarjim.listen.sized import (
     CHUNK_SECONDS,
@@ -32,7 +32,6 @@ from tarjim.scripts import split_words
 SEARCH_SHARE = 0.2  # a cut is looked for this share of a piece either side of its target
 LONGEST_SEARCH = 30.0
 SHORTEST = 0.3  # seconds a line kept at its piece's edge lasts at the least
-CLAMPED = 0.0  # how far the time of a line kept at its piece's edge is trusted: not at all
 
 Span = tuple[float, float]
 ListenSpan = Callable[[float, float], Heard]
