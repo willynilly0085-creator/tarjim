@@ -13,6 +13,7 @@ from tarjim.scripts import split_words
 PASSES = 3
 ONE_PASS = ("openai", "local")  # the listeners heard in one pass, whatever the setting
 CLOSE = 0.9
+CLAMPED = 0.0  # how far the time of a line kept at its piece's edge is trusted: not at all
 
 Listen = Callable[[], tuple[str, list[Utterance]]]
 Span = tuple[float, float]
@@ -116,8 +117,15 @@ def settled(voted: list[Utterance], runs: list[list[Utterance]]) -> list[Utteran
     """Passes that hear the same words but place them seconds apart lose whole lines in the vote
     (measured with a Gemini subscription: three passes of 147 to 154 words voted down to 96).
     When the passes agree on how much was said and the vote kept clearly less, the fullest pass
-    stands; the words are timed afterwards on this computer either way."""
+    stands; the words are timed afterwards on this computer either way. A pass that heard lines
+    past its piece's end ran on a stretched clock: it stands only when every pass did (a Chinese
+    phone call on 2026-12-12, one pass of three 40% slow, chosen for its words, 27% timed right)."""
     counts = sorted(spoken(run) for run in runs)
     agreed = len(runs) > 1 and counts[0] >= CLOSE * counts[-1]
     fullest = guards.when("merge.fullest", agreed and spoken(voted) < CLOSE * counts[-1])
-    return max(runs, key=spoken) if fullest else voted
+    return max(runs, key=lambda run: (not overran(run), spoken(run))) if fullest else voted
+
+
+def overran(run: list[Utterance]) -> bool:
+    """Whether a pass heard a line past its piece's end (kept there, listen/chunks.placed_in)."""
+    return any(u.prior <= CLAMPED for u in run)

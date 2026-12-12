@@ -16,7 +16,7 @@ start of a stretched line is right; a drifted line's first words drift with it. 
 brought back to where its last words were heard, so the stretch no longer hides the speech after
 it from the coverage check.
 
-A line with no known time (one kept at its piece's edge, listen/chunks.CLAMPED) is left where it
+A line with no known time (one kept at its piece's edge, listen/merge.CLAMPED) is left where it
 is and out of the matching (2026-11-09): its words matched where it was said, 9 s before the
 edge, and the lines between, borrowing that 9 s, were shown over the turn before them.
 """
@@ -45,7 +45,7 @@ FIRST = 3  # matched words at an utterance's start that say how far it drifted
 REACH = 15.0  # a short utterance follows a matched neighbour this close
 EDGE = 0.5  # seconds kept after the last word heard
 TAIL = 0.6  # seconds kept for each word after it that the local listener did not match
-UNKNOWN = 0.0  # the prior of a line whose time is not known (listen/chunks.CLAMPED)
+UNKNOWN = 0.0  # the prior of a line whose time is not known (listen/merge.CLAMPED)
 
 Match = tuple[float, float, int]  # how far a word moved, where it was heard to end, its place
 
