@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.37 (2026-12-15)
+
+- **Libraries brought up to date** (16 of them), released by itself once the checks passed on
+  Windows, Linux and the owner's Mac and no known vulnerability was found: filelock 4.3.3 to
+  4.6.0, fish-audio-sdk 1.12.0 to 1.16.0, flatbuffers 25.12.19 to 26.12.11, google-auth 2.63.3 to
+  2.63.6, google-genai 3.7.0 to 3.9.0, hf-xet 1.8.0 to 1.8.2, huggingface-hub 2.6.0 to 2.7.0, idna
+  3.21 to 3.22, librosa 1.0.1 to 1.0.1/1.1.0, narwhals 2.30.0 to 2.31.0, platformdirs 4.14.9 to
+  4.15.0, protobuf 7.36.2 to 7.37.0, regex 2026.12.6 to 2026.12.10, scikit-learn 1.9.1 to 1.10.0,
+  sse-starlette 3.7.1 to 3.8.0, uvicorn 0.56.0 to 0.57.0.
+
 ## 1.1.36 (2026-12-12)
 
 - **Subtitles no longer drift when one hearing ran slow.** A clip is heard three times and the
