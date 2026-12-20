@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.38 (2026-12-20)
+
+- **No more keychain password boxes on macOS after an update.** tarjim keeps its Python up to
+  date, and to the Mac's keychain each new Python is a new program: every saved key (Gemini, the
+  Telegram bot, the pairing key) then waited for the login password in a box. A job running in
+  the background with nobody at the screen stood still, and the phone bot asked again with every
+  link. Keys are now kept through Apple's own `security` tool, which no Python update changes.
+  Each key moves there by itself the first time it is read: if a box comes up one last time,
+  "Allow" is enough.
+- **New installs work again.** torch 2.16 came out on 2026-12-17 without `torch.jit.load`, which
+  the voice detector uses to load its model, so anyone who installed or updated tarjim since then
+  got an engine that could not hear speech. tarjim now stays on torch 2.15 until the detector
+  loads its model another way.
+
 ## 1.1.37 (2026-12-15)
 
 - **Libraries brought up to date** (16 of them), released by itself once the checks passed on
