@@ -32,6 +32,9 @@ dependencies = [
     # macOS installs the newest that fits, tarjim/installer.py)
     "onnxruntime; sys_platform == 'darwin' and platform_machine == 'arm64'",
     "cryptography",  # an update's signature (signed_release.py)
+    # silero-vad 6.3 (the voice detector) loads its model with torch.jit.load, which torch 2.16
+    # (2026-12-17) no longer has; held until silero-vad loads it another way
+    "torch<2.16",
 ]
 
 [project.urls]
