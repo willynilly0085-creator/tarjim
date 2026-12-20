@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -15,13 +16,22 @@ SECRETS = frozenset({*(p.key_name for p in PROVIDERS if p.key_name), "fish_api_k
                      "telegram_api_hash", "telegram_session"})
 
 
-def backend() -> Any | None:
+def library() -> Any | None:
     try:
         import keyring
         from keyring.backends import fail
     except ImportError:
         return None
     return None if isinstance(keyring.get_keyring(), fail.Keyring) else keyring
+
+
+def backend() -> Any | None:
+    """On macOS Apple's own tool keeps the keys, so a Python update asks for no password
+    (mac_keychain.py); the keyring library elsewhere, and for the keys it saved before."""
+    from tarjim import mac_keychain
+    if sys.platform == "darwin" and mac_keychain.present():
+        return mac_keychain.Keychain(library())
+    return library()
 
 
 def available() -> bool:
