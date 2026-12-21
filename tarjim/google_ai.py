@@ -16,7 +16,14 @@ from typing import Any
 VERTEX_PREFIX = "AQ."
 MISSING = 404
 PLACE = re.compile(r"`projects/([^/`]+)/locations/(?!global/)[^/`]+/publishers/google/models/")
+GENERATION = re.compile(r"^gemini-(\d+)")
 GLOBAL: dict[str, str] = {}  # a model's full name at the global location, once learnt
+
+
+def generation(model: str) -> int:
+    """4 for gemini-4-neon; 0 for a name with no number."""
+    found = GENERATION.match(model)
+    return int(found[1]) if found else 0
 
 
 def vertex(key: str) -> bool:
