@@ -36,8 +36,11 @@ def gemini_rows(key: str) -> list[Row]:
     from tarjim.gemini_client import MODELS, OFFERED
     from tarjim.google_ai import google_client, vertex
 
-    if vertex(key):  # Vertex AI does not list models for a key: tarjim's own list is offered
-        return [(model, "", "") for model in (*MODELS, *OFFERED)]
+    if vertex(key):  # Vertex AI does not list models for a key: google_names finds the new ones
+        from tarjim.engines.google_names import usable
+
+        known = [*MODELS, *OFFERED]
+        return [(model, "", "") for model in (*known, *usable(key, known))]
     client = google_client(key, types.HttpOptions(timeout=TIMEOUT * 1000))
     return [(str(m.name).rsplit("/", maxsplit=1)[-1], str(m.display_name or ""), "")
             for m in client.models.list() if "generateContent" in (m.supported_actions or [])]
@@ -99,8 +102,17 @@ def antigravity_list() -> list[Model]:
     return [{**m, "suggested": "yes" if m["id"] == light else ""} for m in models]
 
 
+def copilot_list() -> list[Model]:
+    """Newest first like the other lists; the light model Copilot names first is suggested."""
+    from tarjim.engines.copilot import program_models
+
+    rows: list[Row] = [(m, "", "") for m in program_models() or BY_ID["copilot"].models]
+    light = next((m["id"] for m in describe(rows, keep_order=True) if m["suggested"]), "")
+    return [{**m, "suggested": "yes" if m["id"] == light else ""} for m in describe(rows)]
+
+
 OWN_LISTS = {"claude": claude_list, "codex": lambda: describe(codex_rows(), keep_order=True),
-             "grok": grok_list, "antigravity": antigravity_list}
+             "copilot": copilot_list, "grok": grok_list, "antigravity": antigravity_list}
 KEEP_SECONDS = 300.0
 KEPT: dict[str, tuple[float, list[Model]]] = {}
 
@@ -117,9 +129,11 @@ def own_list(provider: str) -> list[Model]:
 
 
 def forget() -> None:
+    from tarjim.engines import google_names
     from tarjim.engines.antigravity import forget as forget_antigravity
 
     KEPT.clear()
+    google_names.KEPT.clear()
     forget_antigravity()
 
 

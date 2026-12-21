@@ -8,9 +8,10 @@ import os
 import re
 import sys
 from pathlib import Path
-from xml.sax.saxutils import escape
 
+from tarjim import mac_agent as mac
 from tarjim.config import HOME
+from tarjim.mac_agent import mac_agent
 
 STARTUP = Path("Microsoft") / "Windows" / "Start Menu" / "Programs" / "Startup"
 WINDOWS = """Set shell = CreateObject("WScript.Shell")
@@ -55,7 +56,7 @@ def entry() -> Path:
         roaming = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming"))
         return roaming / STARTUP / "tarjim.vbs"
     if sys.platform == "darwin":
-        return Path.home() / "Library" / "LaunchAgents" / "com.tarjim.server.plist"
+        return mac.entry()
     return Path.home() / ".config" / "autostart" / "tarjim.desktop"
 
 
@@ -108,7 +109,14 @@ def write(text: str) -> None:
 
 def refresh() -> None:
     """A Startup script written by an older version for this same Python becomes today's, and
-    one written in UTF-8 is written again (write)."""
+    one written in UTF-8 is written again (write). A Mac's agent too (mac_agent.py): macOS takes
+    the new one at the next sign-in."""
+    if sys.platform == "darwin" and enabled():
+        with contextlib.suppress(OSError):
+            text = written()
+            wanted = mac.renewed(text, quiet_python())
+            if wanted != text:
+                write(wanted)
     if sys.platform != "win32" or not enabled():
         return
     with contextlib.suppress(OSError):
@@ -117,28 +125,6 @@ def refresh() -> None:
         ours = launch(quiet_python()) in text or not starts_anything(text)
         if (text != wanted and ours) or (text == wanted and not wide):
             write(wanted)
-
-
-def mac_path() -> str:
-    """launchd gives a program only /usr/bin:/bin:/usr/sbin:/sbin: the places uv, the subscription
-    programs and ffmpeg are put by their own installers come first (2026-11-20)."""
-    home = Path.home()
-    return ":".join([str(home / ".local" / "bin"), str(HOME / "tools" / "ffmpeg" / "bin"),
-                     "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin",
-                     "/sbin"])
-
-
-def mac_agent(python: str) -> str:
-    log = escape(str(HOME / "server.log"))
-    return ('<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict>'
-            "<key>Label</key><string>com.tarjim.server</string>"
-            f"<key>ProgramArguments</key><array><string>{escape(python)}</string>"
-            "<string>-P</string><string>-m</string>"
-            "<string>tarjim.server</string></array><key>RunAtLoad</key><true/>"
-            "<key>EnvironmentVariables</key><dict><key>PATH</key>"
-            f"<string>{escape(mac_path())}</string></dict>"
-            f"<key>StandardOutPath</key><string>{log}</string>"
-            f"<key>StandardErrorPath</key><string>{log}</string></dict></plist>\n")
 
 
 def linux_entry(python: str) -> str:

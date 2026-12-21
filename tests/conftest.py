@@ -42,6 +42,17 @@ def no_outside_keys(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
+def no_live_models(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No test reads the public list of models or starts this computer's own programs."""
+    from tarjim.engines import copilot, google_names, subscription_models
+
+    monkeypatch.setattr(google_names, "KEPT", {})
+    monkeypatch.setattr(google_names, "published", list)
+    monkeypatch.setattr(subscription_models, "program_models", list)
+    monkeypatch.setattr(copilot, "program_models", list)
+
+
+@pytest.fixture(autouse=True)
 def no_browser_registration(monkeypatch: pytest.MonkeyPatch,
                             tmp_path_factory: pytest.TempPathFactory) -> None:
     """No test writes the browser's way to start the engine into this computer's settings."""

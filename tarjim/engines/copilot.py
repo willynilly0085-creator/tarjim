@@ -6,8 +6,14 @@ command tarjim used before sent 18 tools (bash, web_fetch, view, task...) with e
 with `--available-tools=` it sends none. The `=` matters: a bare `--available-tools` followed by
 another flag is ignored and every tool stays. The deny rules are a second lock behind it, and
 win over every allow (`copilot help permissions`).
+
+Its models are read from its own help (`copilot help config`, no sign-in needed), so they follow
+the program on the computer: with 1.0.129 (2026-12-22) it named 32, and gpt-5.4, first on the list
+tarjim had written down, was no longer one of them.
 """
 import json
+import re
+import subprocess
 import tempfile
 from typing import Any
 
@@ -22,6 +28,32 @@ NO_TOOLS = ("--available-tools=", "--deny-tool", "shell", "--deny-tool", "write"
             "--disable-builtin-mcps", "--no-custom-instructions", "--no-ask-user",
             "--disallow-temp-dir")
 TOO_OLD = "this Copilot cannot run without its tools; update it: npm install -g @github/copilot"
+
+
+HELP_SECONDS = 15
+MODELS = re.compile(r"^ *`model`:.*\n((?: +- \"[^\"\n]+\"[^\n]*\n?)+)", re.MULTILINE)
+NAMED = re.compile(r'- "([^"]+)"')
+
+
+def named(text: str) -> list[str]:
+    """The models in the program's help on its settings."""
+    found = MODELS.search(text)
+    return NAMED.findall(found[1]) if found else []
+
+
+def program_models() -> list[str]:
+    """What the Copilot on this computer offers; empty when it is not there or does not say."""
+    from tarjim.engines.bounded import bounded
+
+    program = launcher("copilot")
+    if not program:
+        return []
+    try:
+        with tempfile.TemporaryDirectory() as folder:
+            done = bounded([*program, "help", "config"], "", HELP_SECONDS, cwd=folder)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return named(done.stdout)
 
 
 def command(prompt: str) -> list[str]:

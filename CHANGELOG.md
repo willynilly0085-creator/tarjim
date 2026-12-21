@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.1.39 (2026-12-22)
+
+- **New models show up without updating tarjim.** The model lists are now read live for every
+  connection. A Google Cloud (Vertex) key, whose own list Google does not open to keys, is asked
+  which of Google's published models answer it; Claude and GitHub Copilot subscriptions are read
+  from their own programs on your computer, so a new model appears once that program has it. The
+  other connections already worked this way. A generation of Gemini that is not out yet is asked
+  the right way from its number. The model tarjim suggests is still one it has tested: a new one
+  is there to pick, and is never switched to by itself.
+- **The engine comes back by itself on macOS.** If it is closed by mistake or stops, it starts
+  again within five minutes, as it already did on Windows, and the phone bot with it. It also
+  starts after a Python update, which macOS could refuse until now. Turning off "start with the
+  computer" on tarjim's page turns this off too. An installed copy gets it at the next sign-in
+  after the update. macOS may name it "sh" in its list of background items.
+- **Libraries brought up to date** (21 of them) after the checks passed: filelock 4.6.0 to
+  4.7.0, fish-audio-sdk 1.16.0 to 1.19.0, google-auth 2.63.6 to 2.63.7, google-genai 3.9.0 to
+  3.12.0, huggingface-hub 2.7.0 to 2.8.0, markdown-it-py 4.3.0 to 4.4.0, mcp 2.3.0 to 2.4.0,
+  mcp-types 2.3.0 to 2.4.0, multidict 7.2.1 to 7.3.0, opentelemetry-api 1.46.1 to 1.46.2,
+  platformdirs 4.15.0 to 4.16.0, protobuf 7.37.0 to 7.37.1, python-multipart 0.0.34 to 0.0.37,
+  pyyaml 6.0.4 to 6.0.5, regex 2026.12.10 to 2026.12.19, sse-starlette 3.8.0 to 4.0.1, starlette
+  1.10.0 to 1.11.2, tqdm 4.70.1 to 4.70.2, typer 0.29.3 to 0.29.5, urllib3 2.8.0 to 2.8.1, uvicorn
+  0.57.0 to 0.58.0.
+
 ## 1.1.38 (2026-12-20)
 
 - **No more keychain password boxes on macOS after an update.** tarjim keeps its Python up to

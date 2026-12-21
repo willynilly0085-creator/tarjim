@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from typing import Any
 
 from tarjim.config import gemini_key, setting
-from tarjim.google_ai import elsewhere, google_client, placed
+from tarjim.google_ai import elsewhere, generation, google_client, placed
 
 MODELS = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash",
           "gemini-flash-latest", "gemini-3-flash-preview"]
@@ -42,9 +42,10 @@ USED_UP = "daily quota used up"
 REFUSED = (400, 403, 404)
 BAD_KEY = 401
 KEY = re.compile(r"api[ _]?key", re.IGNORECASE)
-REASONING = ("gemini-3", "gemini-4")  # models that think at a chosen level
-# Gemini 4 chooses its own sampling: Google's notes say to send no temperature to it.
-OWN_SAMPLING = ("gemini-4",)
+REASONING = 3  # from this generation on, models think at a chosen level
+# Gemini 4 chooses its own sampling: Google's notes say to send no temperature to it. Later ones
+# are taken to be the same, so a new generation needs no release of tarjim (2026-12-22).
+OWN_SAMPLING = 4
 DAILY = re.compile(r"per ?day", re.IGNORECASE)
 DELAY = re.compile(r"retryDelay'?\"?:\s*'?\"?(\d+(?:\.\d+)?)s")
 
@@ -65,7 +66,7 @@ def thinking(model: str, listening: bool) -> Any:
     default long thinking only made each answer slower. Listening keeps the model's default."""
     from google.genai import types
 
-    if listening or not model.startswith(REASONING):
+    if listening or generation(model) < REASONING:
         return None
     return types.ThinkingConfig(thinking_level=types.ThinkingLevel.LOW)
 
@@ -185,7 +186,7 @@ class GeminiClient:
 
         config = types.GenerateContentConfig(
             response_mime_type="application/json", response_schema=schema,
-            temperature=None if model.startswith(OWN_SAMPLING) else 0.2,
+            temperature=None if generation(model) >= OWN_SAMPLING else 0.2,
             thinking_config=thinking(model, self.listening),
             http_options=types.HttpOptions(timeout=self.limit_ms(audio)))
         sound = [types.Part.from_bytes(data=audio, mime_type="audio/mp3")] if audio else []
