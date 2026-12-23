@@ -129,7 +129,7 @@ def run_alongside(port: int) -> Board:
 
     from tarjim.memory import release_models
     from tarjim.phone.service import service
-    from tarjim.server.housekeeping import sweep
+    from tarjim.server.housekeeping import tidy
     from tarjim.server.job_record import keep
     from tarjim.server.link_upgrade import refresh
     from tarjim.server.update_routes import watch
@@ -139,7 +139,7 @@ def run_alongside(port: int) -> Board:
     board = Board(lambda task: perform(task, DOWNLOADS, ahead), idle=release_models)
     ahead.watch(board)
     keep(board)
-    sweep([HOME / "uploads", HOME / "sources", HOME / "cache"])
+    tidy()
     service.begin(board, HOME / "uploads")
     threading.Thread(target=watch, args=(board, port, threading.Event()), daemon=True).start()
     threading.Thread(target=refresh, daemon=True).start()

@@ -9,6 +9,7 @@ import threading
 from typing import Any, ClassVar
 
 from tarjim import downloader, ffmpeg_update, node_update, python_update, same_code, update
+from tarjim.server import housekeeping
 from tarjim.server.jobs import Board
 from tarjim.server.renew import CARD_LOST, Renewal
 
@@ -59,7 +60,10 @@ def look(board: Board, port: int) -> None:
 
 
 def keep_current(board: Board, port: int) -> None:
-    """What tarjim brought along; the Python last, because its rebuild closes the engine."""
+    """What tarjim brought along; the Python last, because its rebuild closes the engine. The
+    week-old copies go here too: until 2026-12-23 they went only when an engine started, and one
+    can run for weeks."""
+    housekeeping.tidy()
     downloader.refresh(idle=True)
     node_update.refresh(idle=idle(board))
     ffmpeg_update.refresh(idle=idle(board))

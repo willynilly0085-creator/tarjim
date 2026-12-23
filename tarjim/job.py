@@ -17,6 +17,12 @@ CHECKPOINT: ContextVar[Callable[[], None]] = ContextVar("checkpoint", default=la
 USUAL_DIALECT = "saudi"
 
 
+def shown(stem: str) -> str:
+    """A result's name never begins with a dot: macOS and Linux hide such a file. An X account
+    named "." gave titles like ". - words", and its owner could not see the results (2026-12-23)."""
+    return stem.lstrip(" .-") or "video" if stem.startswith(".") else stem
+
+
 PROGRESS: ContextVar[Callable[[int, int], None]] = ContextVar(
     "progress", default=lambda _done, _total: None)
 
@@ -104,4 +110,4 @@ class Job:
         folder = self.out_dir or self.video.parent
         dialect = f".{self.dialect}" if self.target == "ar" and self.dialect != USUAL_DIALECT \
             else ""
-        return folder / f"{self.video.stem}.{self.target}{dialect}{suffix}"
+        return folder / f"{shown(self.video.stem)}.{self.target}{dialect}{suffix}"

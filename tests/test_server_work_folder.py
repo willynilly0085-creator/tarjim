@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 
 import tarjim.pipeline
+from tarjim import config
 from tarjim.job import Job
 from tarjim.server import engine, housekeeping
 from tarjim.server.jobs import Order, Task
@@ -26,6 +27,7 @@ def hears(seen: list[bool]) -> Any:
 @pytest.fixture
 def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setattr(engine, "HOME", tmp_path / "home")
+    monkeypatch.setattr(config, "HOME", tmp_path / "home")
     return tmp_path / "home"
 
 
@@ -52,6 +54,19 @@ def test_the_weekly_sweep_covers_the_server_work_folder(
     monkeypatch.setattr("tarjim.server.link_upgrade.refresh", lambda: None)
     engine.run_alongside(0)
     assert home / "cache" in swept[0]
+
+
+def test_an_engine_that_runs_for_weeks_sweeps_too(
+        home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from tarjim.server import update_routes
+
+    swept: list[list[Path]] = []
+    monkeypatch.setattr(housekeeping, "sweep", swept.append)
+    for tool in ("downloader", "node_update", "ffmpeg_update", "python_update"):
+        monkeypatch.setattr(getattr(update_routes, tool), "refresh", lambda *_a, **_k: False)
+    monkeypatch.setattr(update_routes, "idle", lambda _board: True)
+    update_routes.keep_current(None, 0)  # type: ignore[arg-type]
+    assert home / "sources" in swept[0]
 
 
 def test_the_command_line_keeps_its_work_beside_the_video(tmp_path: Path) -> None:

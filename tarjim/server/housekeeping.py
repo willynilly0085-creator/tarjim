@@ -6,6 +6,8 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+from tarjim import config
+
 KEEP_DAYS = 7
 DAY = 24 * 3600
 
@@ -24,6 +26,11 @@ def sweep(folders: list[Path], days: int = KEEP_DAYS) -> None:
                     shutil.rmtree(entry) if entry.is_dir() else entry.unlink()
             except OSError:
                 continue
+
+
+def tidy() -> None:
+    """tarjim's own copies and kept work; only while no job runs."""
+    sweep([config.HOME / name for name in ("uploads", "sources", "cache")])
 
 
 def remove(entry: Path) -> None:
