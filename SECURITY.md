@@ -35,7 +35,9 @@ someone do. Reports are read and answered as soon as possible.
 
 ## Known library issues
 
-Published vulnerabilities in libraries tarjim installs that no tested version can avoid yet: none at the moment. If one appears, its facts ship with tarjim in `tarjim/known_issues.json`: **Settings**, the engine's `/update` answer and the chat tools' `setup_status` show it on the computers whose installed version it applies to, and it disappears by itself once an update installs a fixed version. CI fails on any vulnerability not listed here, and a weekly check reports when a listed one can be fixed.
+Published vulnerabilities in libraries tarjim installs that no tested version can avoid yet: one at the moment, below. Its facts ship with tarjim in `tarjim/known_issues.json`: **Settings**, the engine's `/update` answer and the chat tools' `setup_status` show it on the computers whose installed version it applies to, and it disappears by itself once an update installs a fixed version. CI fails on any vulnerability not listed here, and a weekly check reports when a listed one can be fixed.
+
+**Open since 2026-12-23, not reachable in tarjim.** CVE-2026-145808 is in `transformers serve`, the library's own model server, which lets a client load other models than the pinned one. tarjim never starts that server. It is fixed in transformers 5.25.0, which also installs `kernels`, a package that runs code fetched from model repositories; tarjim stays on 5.24.1 until that dependency is gone or optional.
 
 **Closed on 2026-10-23.** Six transformers advisories (PYSEC-2025-217, PYSEC-2026-2288, PYSEC-2026-2289, PYSEC-2026-2290, PYSEC-2026-3929, PYSEC-2026-4174) stayed open while qwen-asr, the local listening engine of that time, held transformers at 4.57.6. Local listening now runs Transformers' own Qwen3-ASR models, so tarjim installs transformers 5.20.2 and no longer installs qwen-asr; accelerate stays at 1.15.0 (PYSEC-2026-3804 closed) without any override.
 

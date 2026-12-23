@@ -119,3 +119,14 @@ def own_star_file(no_star_file_at_home: Path, monkeypatch: pytest.MonkeyPatch,
     monkeypatch.setattr(star, "path", lambda: kept)
     monkeypatch.setattr(star, "star_with_gh", lambda: False)
     return kept
+
+
+@pytest.fixture(autouse=True)
+def persons_copies_stay(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No test clears the week-old copies of whoever runs it."""
+    from tarjim import config
+    from tarjim.server import housekeeping
+
+    real, sweep = config.HOME, housekeeping.sweep
+    monkeypatch.setattr(housekeeping, "sweep", lambda folders, *more: sweep(
+        [f for f in folders if real not in f.parents], *more))

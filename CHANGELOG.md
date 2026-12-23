@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.40 (2026-12-23)
+
+- **Results are never hidden files.** A video whose title begins with a dot, such as one from an
+  X account named ".", gave files that macOS and Linux do not show in the folder. The name now
+  begins with its first word. Files made before keep their names: in Finder, Command+Shift+Dot
+  shows them.
+- **The copies tarjim works from are cleared every week, on time.** The videos it fetched and the
+  work kept for them went a week after their last use only when the engine started, so they piled
+  up while it ran for weeks. It now looks every hour while nothing is being translated. Your
+  results folder is still never touched.
+- **A library issue is listed in Settings.** CVE-2026-145808 is in a server that comes with
+  transformers and that tarjim never starts. The fixed version brings a package that runs code
+  from the internet, so tarjim stays on the current one for now.
+
 ## 1.1.39 (2026-12-22)
 
 - **New models show up without updating tarjim.** The model lists are now read live for every

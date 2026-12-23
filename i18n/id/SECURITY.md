@@ -31,7 +31,9 @@ yang dapat dilakukan seseorang dengannya. Laporan dibaca dan ditanggapi secepat 
 
 ## Masalah yang diketahui di pustaka
 
-Kerentanan yang dipublikasikan di pustaka yang dipasang tarjim dan belum bisa dihindari versi teruji mana pun: saat ini tidak ada. Jika muncul, datanya ikut bersama tarjim di `tarjim/known_issues.json`: **Pengaturan**, jawaban `/update` dari mesin, dan `setup_status` di alat chat menampilkannya di komputer yang versi terpasangnya terdampak, dan ia hilang sendiri begitu pembaruan memasang versi yang sudah diperbaiki. CI gagal untuk kerentanan apa pun yang tidak tercantum di sini, dan pemeriksaan mingguan memberi tahu saat yang tercantum bisa diperbaiki.
+Kerentanan yang dipublikasikan di pustaka yang dipasang tarjim dan belum bisa dihindari versi teruji mana pun: saat ini satu, dijelaskan di bawah. Datanya ikut bersama tarjim di `tarjim/known_issues.json`: **Pengaturan**, jawaban `/update` dari mesin, dan `setup_status` di alat chat menampilkannya di komputer yang versi terpasangnya terdampak, dan ia hilang sendiri begitu pembaruan memasang versi yang sudah diperbaiki. CI gagal untuk kerentanan apa pun yang tidak tercantum di sini, dan pemeriksaan mingguan memberi tahu saat yang tercantum bisa diperbaiki.
+
+**Terbuka sejak 2026-12-23, tidak terjangkau di tarjim.** CVE-2026-145808 ada di `transformers serve`, server model bawaan pustaka itu, yang membiarkan klien memuat model selain yang ditetapkan. tarjim tidak pernah menjalankan server itu. Perbaikannya ada di transformers 5.25.0, yang juga memasang `kernels`, paket yang menjalankan kode dari repositori model; tarjim tetap di 5.24.1 sampai dependensi itu hilang atau menjadi opsional.
 
 **Ditutup pada 2026-10-23.** Enam peringatan transformers (PYSEC-2025-217, PYSEC-2026-2288, PYSEC-2026-2289, PYSEC-2026-2290, PYSEC-2026-3929, PYSEC-2026-4174) tetap terbuka selama qwen-asr, mesin pendengar lokal waktu itu, menahan transformers di 4.57.6. Pendengaran lokal kini memakai model Qwen3-ASR milik Transformers sendiri, jadi tarjim memasang transformers 5.20.2 dan tidak lagi memasang qwen-asr; accelerate tetap di 1.15.0 (PYSEC-2026-3804 ditutup) tanpa pengecualian apa pun.
 

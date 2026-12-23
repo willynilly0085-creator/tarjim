@@ -35,7 +35,9 @@ responden lo antes posible.
 
 ## Problemas conocidos en las bibliotecas
 
-Vulnerabilidades publicadas en bibliotecas que instala tarjim y que ninguna versión probada puede evitar todavía: ninguna por ahora. Si aparece alguna, sus datos llegan con tarjim en `tarjim/known_issues.json`: **Ajustes**, la respuesta `/update` del motor y `setup_status` de las herramientas de chat la muestran en los ordenadores cuya versión instalada está afectada, y desaparece sola cuando una actualización instala una versión corregida. CI falla con cualquier vulnerabilidad que no esté aquí, y una revisión semanal avisa cuando una de la lista se puede corregir.
+Vulnerabilidades publicadas en bibliotecas que instala tarjim y que ninguna versión probada puede evitar todavía: una por ahora, descrita abajo. Sus datos llegan con tarjim en `tarjim/known_issues.json`: **Ajustes**, la respuesta `/update` del motor y `setup_status` de las herramientas de chat la muestran en los ordenadores cuya versión instalada está afectada, y desaparece sola cuando una actualización instala una versión corregida. CI falla con cualquier vulnerabilidad que no esté aquí, y una revisión semanal avisa cuando una de la lista se puede corregir.
+
+**Abierta desde el 2026-12-23, no alcanzable en tarjim.** CVE-2026-145808 está en `transformers serve`, el servidor de modelos de la propia biblioteca, que permite a un cliente cargar modelos distintos del fijado. tarjim nunca inicia ese servidor. Se corrige en transformers 5.25.0, que también instala `kernels`, un paquete que ejecuta código descargado de repositorios de modelos; tarjim sigue en 5.24.1 hasta que esa dependencia desaparezca o sea opcional.
 
 **Cerradas el 2026-10-23.** Seis avisos de transformers (PYSEC-2025-217, PYSEC-2026-2288, PYSEC-2026-2289, PYSEC-2026-2290, PYSEC-2026-3929, PYSEC-2026-4174) siguieron abiertos mientras qwen-asr, el motor de escucha local de entonces, fijaba transformers en 4.57.6. La escucha local usa ahora los modelos Qwen3-ASR propios de Transformers, así que tarjim instala transformers 5.20.2 y ya no instala qwen-asr; accelerate sigue en 1.15.0 (PYSEC-2026-3804 cerrada) sin ninguna excepción.
 

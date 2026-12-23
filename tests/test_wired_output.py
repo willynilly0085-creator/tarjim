@@ -71,6 +71,12 @@ def test_another_dialect_is_named_in_the_files() -> None:
     assert Job(Path("clip.mp4"), "en", dialect="msa").output(".srt").name == "clip.en.srt"
 
 
+def test_a_title_that_begins_with_a_dot_gives_files_the_person_can_see() -> None:
+    for stem, name in ((". - words [1]", "words [1]"), ("... wait", "wait"), ("...", "video"),
+                       ("-5 degrees", "-5 degrees")):
+        assert Job(Path(f"{stem}.mp4"), "en").output(".srt").name == f"{name}.en.srt"
+
+
 def test_the_ass_file_is_kept_only_when_asked(tmp_path: Path,
                                               monkeypatch: pytest.MonkeyPatch) -> None:
     chosen = resolve({"output.keep_ass": False}, {}, "ar")
