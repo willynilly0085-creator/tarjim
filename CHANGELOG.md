@@ -10,6 +10,9 @@
   work kept for them went a week after their last use only when the engine started, so they piled
   up while it ran for weeks. It now looks every hour while nothing is being translated. Your
   results folder is still never touched.
+- **A library issue is listed in Settings.** CVE-2026-145808 is in a server that comes with
+  transformers and that tarjim never starts. The fixed version brings a package that runs code
+  from the internet, so tarjim stays on the current one for now.
 
 ## 1.1.39 (2026-12-22)
 

@@ -3,6 +3,9 @@
 # what each one is and what tarjim does about it (people see the ones that apply in Settings);
 # a test keeps the two lists equal. The weekly libraries workflow flags a line that can go.
 #
-# None at the moment. The six transformers advisories accepted from 2026-10-15 (qwen-asr held
+# The six transformers advisories accepted from 2026-10-15 (qwen-asr held
 # transformers at 4.57.6) closed on 2026-10-23, when local listening moved to Transformers' own
 # Qwen3-ASR classes and transformers to 5.20.2; pip-audit of the tested versions finds nothing.
+# Reviewed 2026-12-23: only the "transformers serve" command is affected, which tarjim never runs;
+# the fixed version brings the kernels package, held out in scripts/pins.py.
+CVE-2026-145808 transformers 5.24.1, model pin bypass in "transformers serve"; fixed in 5.25.0

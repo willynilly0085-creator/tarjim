@@ -34,7 +34,9 @@ Bildirimler en kısa sürede okunur ve yanıtlanır.
 
 ## Kitaplıklardaki bilinen sorunlar
 
-tarjim'in kurduğu kitaplıklarda yayımlanmış ve hiçbir test edilmiş sürümün henüz önleyemediği açıklar: şu an yok. Biri çıkarsa bilgileri tarjim ile birlikte `tarjim/known_issues.json` içinde gelir: **Ayarlar**, motorun `/update` yanıtı ve sohbet araçlarının `setup_status` çıktısı onu kurulu sürümü etkilenen bilgisayarlarda gösterir; bir güncelleme düzeltilmiş sürümü kurduğunda kendiliğinden kaybolur. CI burada listelenmeyen her açıkta başarısız olur ve haftalık bir kontrol listedeki biri düzeltilebildiğinde haber verir.
+tarjim'in kurduğu kitaplıklarda yayımlanmış ve hiçbir test edilmiş sürümün henüz önleyemediği açıklar: şu an bir tane var, aşağıda. Bilgileri tarjim ile birlikte `tarjim/known_issues.json` içinde gelir: **Ayarlar**, motorun `/update` yanıtı ve sohbet araçlarının `setup_status` çıktısı onu kurulu sürümü etkilenen bilgisayarlarda gösterir; bir güncelleme düzeltilmiş sürümü kurduğunda kendiliğinden kaybolur. CI burada listelenmeyen her açıkta başarısız olur ve haftalık bir kontrol listedeki biri düzeltilebildiğinde haber verir.
+
+**2026-12-23'ten beri açık, tarjim'de erişilemez.** CVE-2026-145808, kitaplığın kendi model sunucusu olan `transformers serve` içindedir ve bir istemcinin sabitlenen dışında modeller yüklemesine izin verir. tarjim bu sunucuyu hiç başlatmaz. Düzeltme transformers 5.25.0'dadır, ancak o sürüm model depolarından gelen kodu çalıştıran `kernels` paketini de kurar; bu bağımlılık kalkana ya da isteğe bağlı olana kadar tarjim 5.24.1'de kalır.
 
 **2026-10-23'te kapandı.** O zamanki yerel dinleme motoru qwen-asr, transformers'ı 4.57.6'da tuttuğu sürece altı transformers uyarısı (PYSEC-2025-217, PYSEC-2026-2288, PYSEC-2026-2289, PYSEC-2026-2290, PYSEC-2026-3929, PYSEC-2026-4174) açık kaldı. Yerel dinleme artık Transformers'ın kendi Qwen3-ASR modelleriyle çalışıyor; bu yüzden tarjim transformers 5.20.2'yi kuruyor ve qwen-asr'ı artık kurmuyor. accelerate hiçbir istisna olmadan 1.15.0'da kalıyor (PYSEC-2026-3804 kapandı).
 

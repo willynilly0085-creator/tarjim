@@ -16,6 +16,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from pins import HELD
+
 ROOT = Path(__file__).resolve().parents[1]
 ACCEPTED = ROOT / ".github" / "audit-known.txt"
 KNOWN = ROOT / "tarjim" / "known_issues.json"
@@ -43,14 +45,18 @@ def found(audit: dict) -> dict[str, str]:
 
 
 def installable(package: str, fixed_by: str) -> bool:
-    """Does tarjim (dub extra, the release's Python, Linux) resolve with the fixed version?"""
+    """Does tarjim (dub extra, the release's Python, Linux) resolve with the fixed version, within
+    what scripts/pins.py holds back? A fix past a hold is not one the weekly move can take."""
     with tempfile.TemporaryDirectory() as folder:
         wanted = Path(folder) / "fixed.in"
         wanted.write_text(f"{package}{fixed_by}\n", encoding="utf-8")
+        held = Path(folder) / "held.txt"
+        held.write_text("".join(f"{name}{spec}\n" for name, spec in HELD.items()))
         done = subprocess.run(
             ["uv", "pip", "compile", str(ROOT / "pyproject.toml"), str(wanted), "--extra", "dub",
              "--python-version", python(), "--python-platform", "x86_64-unknown-linux-gnu",
-             "--overrides", str(OVERRIDES), "--quiet", "-o", str(Path(folder) / "out.txt")],
+             "--overrides", str(OVERRIDES), "-c", str(held), "--quiet",
+             "-o", str(Path(folder) / "out.txt")],
             capture_output=True, text=True, check=False)
     return done.returncode == 0
 

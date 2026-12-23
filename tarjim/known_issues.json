@@ -1,1 +1,16 @@
-[]
+[
+  {
+    "id": "CVE-2026-145808",
+    "aliases": [
+      "GHSA-p9cj-vqc4-6qf6"
+    ],
+    "package": "transformers",
+    "affected": "<5.25.0",
+    "what": "The library's own model server (the command \"transformers serve\") lets anyone who reaches it load other models than the one it was started with.",
+    "reached": false,
+    "reach": "unused",
+    "tarjim": "tarjim never starts that server: it loads its own models, each at a fixed commit, inside its engine.",
+    "fix": "transformers 5.25.0. tarjim stays below it because it also installs kernels, a package that runs code fetched from model repositories.",
+    "fixed_by": ">=5.25.0"
+  }
+]

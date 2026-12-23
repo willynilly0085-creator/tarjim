@@ -34,7 +34,9 @@ o mais rápido possível.
 
 ## Problemas conhecidos nas bibliotecas
 
-Vulnerabilidades publicadas em bibliotecas que o tarjim instala e que nenhuma versão testada consegue evitar ainda: nenhuma no momento. Se surgir alguma, seus dados vêm com o tarjim em `tarjim/known_issues.json`: **Configurações**, a resposta `/update` do motor e o `setup_status` das ferramentas de chat a mostram nos computadores cuja versão instalada é afetada, e ela some sozinha quando uma atualização instala uma versão corrigida. O CI falha com qualquer vulnerabilidade que não esteja aqui, e uma verificação semanal avisa quando uma da lista pode ser corrigida.
+Vulnerabilidades publicadas em bibliotecas que o tarjim instala e que nenhuma versão testada consegue evitar ainda: uma no momento, descrita abaixo. Seus dados vêm com o tarjim em `tarjim/known_issues.json`: **Configurações**, a resposta `/update` do motor e o `setup_status` das ferramentas de chat a mostram nos computadores cuja versão instalada é afetada, e ela some sozinha quando uma atualização instala uma versão corrigida. O CI falha com qualquer vulnerabilidade que não esteja aqui, e uma verificação semanal avisa quando uma da lista pode ser corrigida.
+
+**Aberta desde 2026-12-23, não alcançável no tarjim.** CVE-2026-145808 está no `transformers serve`, o servidor de modelos da própria biblioteca, que deixa um cliente carregar modelos diferentes do fixado. O tarjim nunca inicia esse servidor. A correção está no transformers 5.25.0, que também instala o `kernels`, um pacote que executa código vindo de repositórios de modelos; o tarjim fica na 5.24.1 até essa dependência sair ou virar opcional.
 
 **Fechadas em 2026-10-23.** Seis avisos do transformers (PYSEC-2025-217, PYSEC-2026-2288, PYSEC-2026-2289, PYSEC-2026-2290, PYSEC-2026-3929, PYSEC-2026-4174) ficaram abertos enquanto o qwen-asr, o mecanismo de escuta local da época, prendia o transformers na 4.57.6. A escuta local agora usa os modelos Qwen3-ASR do próprio Transformers, então o tarjim instala o transformers 5.20.2 e não instala mais o qwen-asr; o accelerate continua na 1.15.0 (PYSEC-2026-3804 fechada) sem nenhuma exceção.
 
