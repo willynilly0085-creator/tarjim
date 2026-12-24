@@ -17,7 +17,7 @@ from contextvars import copy_context
 from pathlib import Path
 
 from tarjim.fetch import download, is_url
-from tarjim.job import CHECKPOINT, PROGRESS
+from tarjim.job import CHECKPOINT, NAMING, PROGRESS
 from tarjim.server.jobs import ENDED, Board, Stopped, Task
 
 LOOK_EVERY = 2.0
@@ -67,6 +67,7 @@ class Ahead:
     def fetch(self, task: Task, done: threading.Event) -> None:
         CHECKPOINT.set(lambda: self.still_wanted(task))
         PROGRESS.set(lambda got, total: setattr(task, "moved", (got, total)))
+        NAMING.set(lambda stem: setattr(task, "pieces", stem))
         try:
             path = download(task.order.source, self.folder, task.order.quality)
             with self.lock:
@@ -86,6 +87,11 @@ class Ahead:
             task.checkpoint()  # its turn came: a pause holds it, as the job's own would
         elif task.control != "run":
             raise Stopped
+
+    def alone(self, task: Task) -> None:
+        """Its video is this job's alone until it ends (lanes.py)."""
+        if self.board is not None:
+            self.board.queue.own(task)
 
     def take(self, task: Task) -> Path | None:
         """The file downloaded ahead for this job, waiting for one under way; or nothing."""

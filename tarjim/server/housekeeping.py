@@ -55,16 +55,16 @@ class Undo:
     def __init__(self, folder: Path, chosen: Callable[[str], bool] = everything,
                  keep: Callable[[], Path | None] = nothing) -> None:
         self.folder, self.chosen, self.keep = folder, chosen, keep
-        self.before = self.entries()
+        self.before = self.entries(everything)
 
-    def entries(self) -> set[Path]:
+    def entries(self, chosen: Callable[[str], bool]) -> set[Path]:
         try:
-            return {p for p in self.folder.iterdir() if self.chosen(p.name)}
+            return {p for p in self.folder.iterdir() if chosen(p.name)}
         except OSError:
             return set()
 
     def __call__(self) -> None:
         kept = self.keep()
-        for entry in self.entries() - self.before:
+        for entry in self.entries(self.chosen) - self.before:
             if entry != kept:
                 remove(entry)
