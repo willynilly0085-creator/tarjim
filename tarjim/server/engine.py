@@ -8,7 +8,7 @@ from tarjim import same_code
 from tarjim.config import HOME, prepare_environment, private_home, save, token
 from tarjim.fetch import is_url, resolve
 from tarjim.installer import module_command, wait_for_exit
-from tarjim.job import CHECKPOINT, PROGRESS, Job
+from tarjim.job import CHECKPOINT, NAMING, PROGRESS, Job
 from tarjim.prefs.model import Prefs
 from tarjim.server.ahead import Ahead
 from tarjim.server.app import PORT, Handler, serve
@@ -64,15 +64,30 @@ def job_for(task: Task, video: Path, downloads: Path) -> Job:
                cache_dir=HOME / "cache", relisten=order.relisten, prefs=prefs)
 
 
-def perform(task: Task, downloads: Path, ahead: Ahead | None = None) -> None:
+def own_pieces(task: Task) -> Undo:
+    """The files of this job's own download: until 2026-12-24 a cancel removed every file that
+    had come into the folder since the job began, the next job's download with them."""
+    return Undo(HOME / "sources", lambda name: bool(task.pieces) and name.startswith(task.pieces),
+                keep=lambda: task.video)
+
+
+def fetched(task: Task, ahead: Ahead | None) -> Path:
+    """The video to work on, downloaded when the order is a link."""
     order = task.order
     CHECKPOINT.set(task.checkpoint)
+    NAMING.set(lambda stem: setattr(task, "pieces", stem))
     PROGRESS.set(lambda done, total: setattr(task, "moved", (done, total)))
     task.stage = "downloading" if is_url(order.source) else "hearing"
-    task.undo.append(Undo(HOME / "sources", keep=lambda: task.video))
+    task.undo.append(own_pieces(task))
     early = ahead.take(task) if ahead else None  # downloaded while the job before ran
-    task.video = early or resolve(order.source, HOME / "sources", order.quality)
+    return early or resolve(order.source, HOME / "sources", order.quality)
+
+
+def perform(task: Task, downloads: Path, ahead: Ahead | None = None) -> None:
+    task.video = fetched(task, ahead)
     task.checkpoint()
+    if ahead is not None:
+        ahead.alone(task)
     task.moved = (0, 0)
     job = job_for(task, task.video, downloads)
     task.undo.extend(undo_for(job))
@@ -131,12 +146,14 @@ def run_alongside(port: int) -> Board:
     from tarjim.phone.service import service
     from tarjim.server.housekeeping import tidy
     from tarjim.server.job_record import keep
+    from tarjim.server.lanes import side_by_side
     from tarjim.server.link_upgrade import refresh
     from tarjim.server.update_routes import watch
 
     # the person's own folder comes with each order since 2026-11-09 (prefs output.folder)
     ahead = Ahead(HOME / "sources")
     board = Board(lambda task: perform(task, DOWNLOADS, ahead), idle=release_models)
+    board.queue.room = side_by_side
     ahead.watch(board)
     keep(board)
     tidy()

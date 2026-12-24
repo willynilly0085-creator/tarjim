@@ -17,6 +17,7 @@ from tarjim.translate.slots import (
     one_speaker,
     only_a_sound,
 )
+from tarjim.translate.together import each
 
 SCHEMA = {"type": "array", "items": {"type": "object", "properties": {
     "id": {"type": "integer"}, "text": {"type": "string"}}, "required": ["id", "text"]}}
@@ -55,8 +56,10 @@ def batches(cues: list[Cue], span: float = BATCH_SECONDS, most: int = 0) -> list
 
 
 class Translator:
-    def __init__(self, client: Asker | None = None, whole: list[Cue] | None = None) -> None:
+    def __init__(self, client: Asker | None = None, whole: list[Cue] | None = None,
+                 at_once: int = 1) -> None:
         self.client: Asker = client or GeminiClient()
+        self.at_once = at_once  # the parts asked at the same time (translate/together.py)
         # every line of the clip, when this engine fills only what another one left: the lines
         # it is asked for are shown beside their translated neighbours
         self.whole = whole
@@ -69,18 +72,24 @@ class Translator:
 
     def translate(self, cues: list[Cue], audio: AudioSlice, brief: Brief) -> list[Cue]:
         most = int(getattr(self.client, "most_cues", 0) or 0)
-        for batch in batches(cues, most=most):
-            checkpoint()  # each part is a step: pause and cancel take effect between them
-            start = max(0.0, batch[0].start - PAD)
-            sound = audio(start, batch[-1].end + PAD) if self.client.hears else None
-            told = replace(brief, offset=start, hears=self.client.hears)
-            if self.whole is not None:
-                told = replace(told, context=context_for(self.whole, batch))
-            self.batch(batch, sound, told)
-            if self.row >= IN_A_ROW:
-                print(f"translation: {self.row} batches failed in a row; next engine", flush=True)
-                break
+
+        def ask(batch: list[Cue]) -> None:
+            if self.row < IN_A_ROW:  # else the engine is given up: the next one gets the rest
+                self.part(batch, audio, brief)
+
+        each(batches(cues, most=most), ask, self.at_once)
+        if self.row >= IN_A_ROW:
+            print(f"translation: {self.row} batches failed in a row; next engine", flush=True)
         return cues
+
+    def part(self, batch: list[Cue], audio: AudioSlice, brief: Brief) -> None:
+        checkpoint()  # each part is a step: pause and cancel take effect between them
+        start = max(0.0, batch[0].start - PAD)
+        sound = audio(start, batch[-1].end + PAD) if self.client.hears else None
+        told = replace(brief, offset=start, hears=self.client.hears)
+        if self.whole is not None:
+            told = replace(told, context=context_for(self.whole, batch))
+        self.batch(batch, sound, told)
 
     def batch(self, cues: list[Cue], sound: bytes | None, brief: Brief) -> None:
         """A batch that failed twice is noted and its lines go to the backup; the batches after

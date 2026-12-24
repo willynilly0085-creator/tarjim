@@ -5,11 +5,11 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from queue import Empty, Queue
 from typing import Any
 
 from tarjim.children import Family, watch
 from tarjim.server import reasons
+from tarjim.server.lanes import MOST, Lanes
 
 DUBBING = {"dub-gemini": "gemini", "dub-clone": "clone", "dub-studio": "studio", "dub-fish": "fish",
            "dub-fishvoice": "fish:saved", "dub-eleven": "eleven", "dub-elevenclone": "eleven:clone",
@@ -55,6 +55,7 @@ class Task:
     created: float = field(default_factory=time.time)
     control: str = "run"
     moved: tuple[int, int] = (0, 0)
+    pieces: str = ""  # what its download's files are named, so a cancel removes only those
     family: Family = field(default_factory=Family, repr=False, compare=False)
     undo: list[Callable[[], None]] = field(default_factory=list, repr=False, compare=False)
 
@@ -99,19 +100,20 @@ Worker = Callable[[Task], None]
 
 
 class Board:
-    """One job at a time, each in a thread of its own (see carry.py), so a cancel never waits
-    for the job to reach its next step."""
+    """One job at a time, or a few (lanes.py), each in a thread of its own (see carry.py), so a
+    cancel never waits for the job to reach its next step."""
 
     def __init__(self, work: Worker, idle: Callable[[], object] | None = None,
                  idle_after: float = IDLE_SECONDS) -> None:
         self.tasks: dict[str, Task] = {}
-        self.queue: Queue[Task] = Queue()
-        self.work, self.idle, self.idle_after, self.busy_since_idle = work, idle, idle_after, False
+        self.queue = Lanes(idle, idle_after)
+        self.work = work
         self.lock = threading.Lock()
         self.saved: Callable[[], None] = lambda: None  # job_record.keep writes the list down
         self.closing = False  # set just before the engine closes for an update or restart
         watch()
-        threading.Thread(target=self.loop, daemon=True).start()
+        for _lane in range(MOST):
+            threading.Thread(target=self.loop, daemon=True).start()
 
     def submit(self, order: Order) -> Task:
         task = Task(order)
@@ -171,14 +173,6 @@ class Board:
         with self.lock:
             return sorted(self.tasks.values(), key=lambda t: t.created, reverse=True)
 
-    def next_task(self) -> Task:
-        while True:
-            try:
-                return self.queue.get(timeout=self.idle_after)
-            except Empty:
-                if self.idle and self.busy_since_idle:
-                    self.busy_since_idle = self.idle() is False  # a model still in use
-
     def may_undo(self, task: Task) -> bool:
         """A job left behind takes back what it wrote late, unless the same video is being
         worked on again (a Retry), whose files would be the same."""
@@ -190,10 +184,11 @@ class Board:
         from tarjim.server.carry import carry
 
         while True:  # an error in one pass never stops the jobs that follow
+            task = self.queue.take()
             try:
-                task = self.next_task()
-                self.busy_since_idle = True
                 carry(task, self.work, self.may_undo)
-                self.saved()
             except Exception as error:
                 print(f"job board: {type(error).__name__}: {error}", flush=True)
+            self.queue.left(task)
+            with contextlib.suppress(Exception):
+                self.saved()

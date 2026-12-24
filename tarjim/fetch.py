@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any, TypeVar
 
 from tarjim import qualities, x_posts
-from tarjim.job import checkpoint, progress
+from tarjim.job import checkpoint, naming, progress
 from tarjim.listen.known import note
 from tarjim.media import tool
 
@@ -151,6 +151,7 @@ def download_now(url: str, folder: Path, quality: str = "") -> Path:
                       "reading the link to download")
         info = {**read, "tarjim_quality": choice.named}
         path = Path(ydl.prepare_filename(info))
+        naming(path.stem)
         try:
             ydl.process_ie_result(info, download=True)
             video = media(path, url)

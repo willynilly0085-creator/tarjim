@@ -16,6 +16,7 @@ from tarjim.translate.clean import over_budget
 from tarjim.translate.gemini import BAD_REPLY, AudioSlice, Translator
 from tarjim.translate.prompt import Brief
 from tarjim.translate.slots import as_said, has_letters
+from tarjim.translate.together import parts_at_once
 
 # An engine that cannot be made (a key removed, a local server gone, a library missing) hands
 # over to the backup like one that failed.
@@ -62,7 +63,7 @@ class Rounds:
         from tarjim.engines.choice import asker
 
         try:
-            translator = Translator(asker(provider), whole)
+            translator = Translator(asker(provider), whole, parts_at_once(provider))
         except UNBUILT as error:
             print(f"translation: {provider} could not be started: {error}", flush=True)
             return [error]

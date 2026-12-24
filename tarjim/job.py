@@ -27,6 +27,14 @@ PROGRESS: ContextVar[Callable[[int, int], None]] = ContextVar(
     "progress", default=lambda _done, _total: None)
 
 
+NAMING: ContextVar[Callable[[str], None]] = ContextVar("naming", default=lambda _stem: None)
+
+
+def naming(stem: str) -> None:
+    """What a download's files are called, told before any is written."""
+    NAMING.get()(stem)
+
+
 def progress(done: int, total: int) -> None:
     """How far a download is, in bytes, for whoever is showing the job."""
     PROGRESS.get()(done, total)

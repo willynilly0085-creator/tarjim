@@ -6,7 +6,9 @@ from contextvars import ContextVar
 
 CHUNK_SECONDS = 75.0
 TAIL_SHARE = 0.3  # a last piece shorter than this share of a piece joins the one before it
-AT_ONCE = 4  # pieces heard at the same time with a paid key: 12 requests at once with 3 passes
+# Pieces heard at the same time with a paid key: 24 requests at once with 3 passes. Measured
+# 2026-12-24 with a Vertex key: 16 pieces took 40 s eight at once, 8 took 40 s four at once.
+AT_ONCE = 8
 PIECES_AT_ONCE: ContextVar[int] = ContextVar("pieces_at_once", default=1)
 
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.41 (2026-12-24)
+
+- **Long videos are translated much faster.** With a Google Cloud (Vertex) or OpenAI key, the parts
+  of a long video are now translated at the same time instead of one after another, and twice as
+  many are heard at once. Translating a 53-minute video took 36 seconds instead of 3 minutes and
+  36 seconds. Who is speaking, and each speaker's colour, stay as they were.
+- **A short video no longer waits behind a long one.** With such a key for both listening and
+  translating, two videos are worked on together on a computer with 16 GB of memory, and three
+  with 32 GB. With a free key, a subscription or a model on your computer they still go one at a
+  time.
+- **Cancelling a video never touches another one.** A cancel could also remove the next video's
+  download from tarjim's working folder. It now removes only its own files.
+
 ## 1.1.40 (2026-12-23)
 
 - **Results are never hidden files.** A video whose title begins with a dot, such as one from an
