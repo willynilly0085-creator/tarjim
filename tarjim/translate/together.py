@@ -8,7 +8,7 @@ from typing import TypeVar
 
 from tarjim.listen.sized import pieces_at_once
 
-PARTS = 8  # one request each, fewer than the twelve a long clip's hearing sends at once
+PARTS = 8  # one request each, fewer than a long clip's hearing sends at once
 Part = TypeVar("Part")
 
 
