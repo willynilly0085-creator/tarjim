@@ -1,5 +1,6 @@
 """A release that only moves libraries is written by itself (scripts/release_bump.py, 2026-11-30):
 the version in every place that carries it, and a changelog line naming what moved."""
+import importlib
 import importlib.util
 from pathlib import Path
 from types import ModuleType
@@ -57,3 +58,12 @@ def test_the_entry_goes_first_under_the_title(tmp_path: Path) -> None:
     assert text.index("1.1.33") < text.index("1.1.32")
     assert notes.startswith("- **Libraries brought up to date** (1 of them)")
     assert "certifi 1 to 2" in notes
+
+
+def test_a_skill_for_this_repository_never_holds_a_library_release(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    auto = importlib.import_module("auto_release")
+    changed = ".claude/skills/release/SKILL.md\ntarjim/constraints.txt\ntarjim/update.py"
+    monkeypatch.setattr(auto, "run", lambda *command: changed)
+    assert auto.unreleased("1.1.41") == (["tarjim/constraints.txt"], ["tarjim/update.py"])
