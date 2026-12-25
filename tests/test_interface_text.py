@@ -1,7 +1,9 @@
 """The skill that writes interface texts (.claude/skills/interface-text): every language is
 written together or none is, and what is missing is named."""
 import json
+import os
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 from types import ModuleType
@@ -31,7 +33,9 @@ def copy(tmp_path: Path) -> Path:
 
 
 def files(root: Path) -> dict[str, bytes]:
-    return {str(path): path.read_bytes() for path in sorted(root.rglob("*.json"))}
+    """Each file as git keeps it: a Windows checkout may hold the same lines ending in CRLF."""
+    return {str(path): path.read_bytes().replace(b"\r\n", b"\n")
+            for path in sorted(root.rglob("*.json"))}
 
 
 def said(text: str) -> dict[str, str]:
@@ -95,3 +99,11 @@ def test_a_missing_text_is_named_with_its_language(texts: ModuleType, copy: Path
     del table["retry"]
     path.write_text(json.dumps(table, ensure_ascii=False), encoding="utf-8")
     assert texts.problems("page", texts.load(copy, "page")) == ["page:retry [ko] is missing"]
+
+
+def test_a_text_prints_on_a_console_that_is_not_unicode() -> None:
+    """Windows' own console encoding has no Arabic or Japanese."""
+    command = [sys.executable, str(SCRIPTS / "interface_text.py"), "show", "page:retry"]
+    done = subprocess.run(command, capture_output=True, check=False,
+                          env={**os.environ, "PYTHONIOENCODING": "cp1252"})
+    assert done.returncode == 0 and "حاول مرة ثانية" in done.stdout.decode("utf-8")

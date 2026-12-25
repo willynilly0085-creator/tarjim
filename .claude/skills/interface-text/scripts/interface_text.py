@@ -73,6 +73,8 @@ def asked() -> argparse.Namespace:
 
 
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     given = asked()
     try:
         if given.action == "check":
