@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.42 (2026-12-26)
+
+- **A video with several voices at once no longer fails.** When a third person began speaking over
+  the first, after the second had finished, the translation stopped with the error "'float' object
+  is not iterable". Such videos, a commentator over a song for example, are now translated.
+
 ## 1.1.41 (2026-12-24)
 
 - **Long videos are translated much faster.** With a Google Cloud (Vertex) or OpenAI key, the parts

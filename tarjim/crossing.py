@@ -35,7 +35,9 @@ def head_said_over(run: list[Word], host: list[Word], reach: float, rules: Rules
     before = shown_before([w for w in turn if w.end <= start + EDGE], rules)
     during = [word for word in turn if word.end > start + EDGE]
     alone = pace(shown_before(turn, rules), reach)
-    opens = min(start, *(word.start for word in during))
+    # none of the last turn's words when it is an earlier voice that is still heard (2026-12-26:
+    # a commentator over a song, and the job failed)
+    opens = min([start, *(word.start for word in during)])
     shared = pace([*during, *run[:over]], run[over].start + LATE_START, opens)
     if said_once(before) and rushed(pace(before, start), alone):
         return 0
