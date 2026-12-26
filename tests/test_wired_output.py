@@ -35,6 +35,8 @@ def test_a_higher_quality_aims_lower() -> None:
     assert for_quality(0)[0][6:8] == ["-cq", "21"] and for_quality(0)[3][2:4] == ["-crf", "19"]
     high = for_quality(0, "high")
     assert high[0][6:8] == ["-cq", "18"] and high[3][2:4] == ["-crf", "16"]
+    best = for_quality(0, "best")
+    assert best[0][6:8] == ["-cq", "16"] and best[3][2:4] == ["-crf", "14"]
 
 
 def burned_with(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, values: dict[str, Any]) -> str:
@@ -63,6 +65,14 @@ def test_the_burn_takes_the_chosen_quality_and_enlargement(
     chosen = burned_with(tmp_path, monkeypatch, {"output.quality": "high",
                                                  "output.enlarge": "off"})
     assert "scale=" not in chosen and "-cq 18" in chosen and "-maxrate 1600k" in chosen
+
+
+def test_the_best_quality_gives_a_weak_clip_room_and_stays_under_what_a_site_takes() -> None:
+    assert burn.allowed(6000, 2074, "best") == round(6000 * 3.0 / burn.HEADROOM)
+    assert burn.allowed(500, 2074, "best") == 4 * 2074  # enlarged from a weak download
+    assert burn.allowed(20_000, 8294, "best") == burn.MOST_KBPS
+    assert burn.allowed(40_000, 8294, "best") == 40_000  # never less than the usual burn
+    assert burn.allowed(0, 2074, "best") == 0
 
 
 def test_another_dialect_is_named_in_the_files() -> None:

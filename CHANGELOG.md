@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.43 (2026-12-26)
+
+- **A new video quality: Highest.** Subtitles are drawn on the picture by encoding the video again,
+  and sites such as X compress it once more when you post it. With this choice (Settings, video
+  quality) the copy you post loses next to nothing, so it stays clearer after the site's own
+  compression, most of all for small or weak videos. The files are two to four times larger, so
+  the usual quality stays as it was unless you choose this one.
+
 ## 1.1.42 (2026-12-26)
 
 - **A video with several voices at once no longer fails.** When a third person began speaking over

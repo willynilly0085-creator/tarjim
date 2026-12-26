@@ -30,7 +30,14 @@ PLAIN = "subtitles.ass"
 HEADROOM = 1.15
 # The person's output.quality (2026-11-09): a higher quality aims lower (encoders.AIMS) and
 # may spend more than the source did, or the aim is held back by the ceiling.
-HEADROOMS = {"normal": HEADROOM, "high": 1.6}
+HEADROOMS = {"normal": HEADROOM, "high": 1.6, "best": 3.0}
+# "best" (2026-12-26): a clip posted on X is compressed there a second time, so what the burn lost
+# showed (a viewer: "the quality is awful"). Measured on seven requests burned both ways, after a
+# pass like X's own the picture away from the letters gained 0.3 to 3.9 dB (XPSNR) over "normal",
+# most on weak clips; "high" gained nothing on those, held at the letters' floor, so "best" raises
+# the floor too. It stays under what X takes, 25 Mb/s, unless "normal" would already go over it.
+FLOORS = {"best": 4}
+MOST_KBPS = 25_000
 WEIGHTS = {"av1": 2.0, "vp9": 1.6, "hevc": 1.6}
 # The least the ceiling may be, in kilobits a second for each million pixels drawn (2026-11-10).
 # A weak download says a tiny rate (a 270-line clip: 45 kbps); enlarged four times to draw sharp
@@ -105,14 +112,22 @@ def letters_floor(folder: Path, by: Enlarged | None) -> int:
     return round(width * height / 1_000_000 * LETTERS_KBPS)
 
 
+def allowed(rate: float, floor: int, quality: str) -> int:
+    """The most this burn may spend at the person's quality; 0 when the source's rate is unknown."""
+    if not rate:
+        return 0
+    more = round(rate * HEADROOMS.get(quality, HEADROOM) / HEADROOM)
+    asked = max(more, floor * FLOORS.get(quality, 1))
+    return max(min(asked, MOST_KBPS), round(rate), floor) if quality == "best" else asked
+
+
 def encode(video: Path, target: Path, folder: Path, mark: Mark | None) -> Path:
     chosen = active().output  # the job's own (2026-11-09)
     by = enlargement(folder, chosen.enlarge)
     base = [tool("ffmpeg"), "-y", "-hide_banner", "-loglevel", "error", *source(video),
             *drawing(mark, by), *sound(sound_codecs(video)), "-movflags", "+faststart"]
-    more = HEADROOMS.get(chosen.quality, HEADROOM) / HEADROOM
-    rate = round(ceiling_kbps(video) * more * (by.factor if by else 1.0))
-    rate = max(rate, letters_floor(folder, by)) if rate else 0
+    rate = allowed(ceiling_kbps(video) * (by.factor if by else 1.0), letters_floor(folder, by),
+                   chosen.quality)
     with whole(target) as part:
         first_that_works(base, (rate, chosen.quality), part, folder)
     return target

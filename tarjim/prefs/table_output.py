@@ -10,8 +10,8 @@ OUTPUT: tuple[Spec, ...] = (
     saved_only(Spec("output.folder", "وين تنحفظ الملفات", "folder", default_folder())),
     pick("output.enlarge", "يكبر الفيديو الصغير قبل ما يكتب عليه", ("1080", "720", "off"),
          ADVANCED),
-    # normal: today's aim; high: a lower CQ/CRF (18), a bigger and clearer file.
-    pick("output.quality", "جودة الفيديو الناتج", ("normal", "high"), ADVANCED),
+    # normal: today's aim; high and best: a lower CQ/CRF, a bigger and clearer file.
+    pick("output.quality", "جودة الفيديو الناتج", ("normal", "high", "best"), ADVANCED),
     on_off("output.keep_ass", "يحفظ ملف الترجمة المنسق ASS", True, ADVANCED),
     on_off("output.burn_with_dub", "الدبلجة تطلع ومعها ترجمة مكتوبة على الفيديو", True),
 )

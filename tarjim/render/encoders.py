@@ -13,8 +13,9 @@ size. At a set rate (the phone copy) it lost 3.5 to 7 dB on the letters, and was
 """
 FALLBACK_KBPS = 4000
 # The quality aimed at, by the person's output.quality (2026-11-09): the card encoders' CQ and
-# x264's CRF; lower is clearer and larger.
-AIMS = {"normal": ("21", "19"), "high": ("18", "16")}
+# x264's CRF; lower is clearer and larger. "best" (2026-12-26) is for a video a site compresses
+# again on its own side.
+AIMS = {"normal": ("21", "19"), "high": ("18", "16"), "best": ("16", "14")}
 
 
 def for_quality(kbps: int, quality: str = "normal") -> list[list[str]]:
