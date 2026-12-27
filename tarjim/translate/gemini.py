@@ -15,7 +15,7 @@ from tarjim.translate.slots import (
     context_for,
     has_letters,
     one_speaker,
-    only_a_sound,
+    without_sounds,
 )
 from tarjim.translate.together import each
 
@@ -64,6 +64,7 @@ class Translator:
         # it is asked for are shown beside their translated neighbours
         self.whole = whole
         self.sounds: set[int] = set()  # the lines (by id) answered empty as only a sound
+        self.partly: dict[int, str] = {}  # answers (by line) that left out one of its speakers
         self.failures: list[Exception] = []  # the batches that failed twice, and why
         self.row = 0  # the batches that failed one after another, up to the last one asked
         # the models whose answers gave lines, for an engine that says which answered
@@ -118,8 +119,8 @@ class Translator:
             retry = [cue for cue in cues
                      if needs_retry(cue, strict) and id(cue) not in self.sounds]
             if retry:
-                self.once_more(retry, sound, replace(brief, context=context_for(self.whole or cues,
-                                                                                retry)))
+                self.once_more(retry, sound, replace(
+                    brief, empty=True, context=context_for(self.whole or cues, retry)))
         finally:
             one_speaker(cues)
 
@@ -178,10 +179,13 @@ class Translator:
         2026-11-08 an empty answer for words is a failure, so speech is not left unsubtitled."""
         if text is None:
             return
-        if not text.strip() and only_a_sound(cue.source):
+        words = without_sounds(cue, text)
+        if words is None:
             self.sounds.add(id(cue))
             return
-        cue.text = accepted(cue, text) or cue.text
+        cue.text = accepted(cue, words) or cue.text
+        if words and not cue.text:
+            self.partly[id(cue)] = words
 
 
 GeminiTranslator = Translator

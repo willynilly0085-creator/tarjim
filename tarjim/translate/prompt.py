@@ -87,6 +87,7 @@ class Brief:
     hears: bool = True
     glossary: tuple[tuple[str, str], ...] = ()
     slid: bool = False  # the last answer moved each translation into the next slot (drift.py)
+    empty: bool = False  # these came back empty or in part: a sound is to be named, not left so
     context: tuple[Cue, ...] = ()  # translated lines beside the asked ones, shown read only
     manner: Translate = USUAL  # how the person wants it written (translate/manner.py)
     voices: tuple[tuple[str, str], ...] = ()  # each speaker's voice (asr/voices.py)
@@ -101,6 +102,16 @@ SLID = {
           "طابق كل رقم مع جملته الإنجليزية نفسها بالضبط.",
     "any": "\n\nWarning: your previous answer slid the translations, so each slot held the "
            "previous slot's translation. Match every id to its own source sentence exactly.",
+}
+
+
+EMPTY = {
+    "ar": "\n\nتنبيه: هذي الخانات رجعت فاضية أو ناقصة. أي كلام في الخانة، ولو كلمة وحدة، ترجمه. "
+          "والخانة أو الجزء اللي ما فيه أي كلمة، مجرد صرخة أو نَفَس أو حرف مقطوع، اكتب مكانه "
+          "[sound] بالضبط ولا تتركه فاضي.",
+    "any": "\n\nWarning: these slots came back empty or incomplete. Translate anything said in "
+           "them, even one word. For a slot, or a part of one, with no word in it, only a cry, a "
+           "breath or a cut-off letter, write exactly [sound] instead of leaving it empty.",
 }
 
 
@@ -132,7 +143,7 @@ def build_prompt(cues: list[Cue], brief: Brief) -> str:
     style = DIALECTS[brief.dialect] if brief.arabic else brief.target.name
     from tarjim.translate.glossary import instructions
 
-    warning = SLID[key] if brief.slid else ""
+    warning = (SLID[key] if brief.slid else "") + (EMPTY[key] if brief.empty else "")
     manner = brief.manner
     return template.format(style=style, count=len(cues), items=items, dialogue_rule=rule,
                            have=have, listen=listen, length=length_rule(manner, key),
