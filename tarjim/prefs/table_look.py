@@ -64,6 +64,9 @@ ADVANCED_LOOK: tuple[Spec, ...] = (
     # owner, 2026-12-27); 0: never
     basic(amount("look.whole_line_minutes",
                  "جملة كاملة بلون واحد، للمقاطع من (دقيقة) وفوق", 10, (0, 180, 1))),
+    # what is written in the scenes, translated at the top (tarjim/signs, the owner, 2026-12-28)
+    basic(on_off("look.picture_text", "ترجم المكتوب داخل الصورة", False)),
+    amount("look.picture_text_minutes", "ترجمة المكتوب للمقاطع من (دقيقة) وفوق", 5, (0, 180, 1)),
     amount("look.mark_size", "حجم الشعار", 4.5, (3.0, 7.0, 0.5)),
     amount("look.mark_opacity", "وضوح الشعار", 85, (40, 100, 5)),
     pick("look.mark_side", "جهة الشعار", ("left", "right"), ADVANCED),

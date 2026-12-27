@@ -109,6 +109,6 @@ def test_the_subtitle_file_of_a_job_goes_by_its_videos_length(
     job = Job(tmp_path / "clip.mp4", burn=True)
     cues = [Cue(0.0, 2.0, [Word("hello", 0.0, 1.9, "S1")], "مرحبا يا صديقي"),
             Cue(2.0, 3.0, [Word("hi", 2.0, 2.5, "S2")], "أهلا")]
-    pipeline.write_picture(job, cues, VideoInfo(1280, 720, seconds), lambda _step: None)
+    pipeline.write_picture(job, pipeline.Made(cues, VideoInfo(1280, [], 720), seconds), lambda _step: None)
     assert ("\\kt" in drawn[0]) is lights
     assert ("\\c&H66E0FF&" in drawn[0]) is lights  # the second speaker's own colour
