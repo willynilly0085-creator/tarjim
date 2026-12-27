@@ -36,3 +36,14 @@
 .job-post summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .job-post details[open] summary { margin-bottom: var(--space-xs); }
 .job-notes { color: var(--accent-line); }
+
+/* What runs now, first in the window; and the line said while tarjim's answer is awaited. */
+.running {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-bottom: var(--space-md);
+  padding-bottom: var(--space-2xs);
+  border-bottom: 1px solid var(--line);
+}
+.running .job-stage { color: var(--text); font-variant-numeric: tabular-nums; }
+.refreshing { padding-block: var(--space-2xs) var(--space-sm); color: var(--muted); font-size: var(--text-meta); }

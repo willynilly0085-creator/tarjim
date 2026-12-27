@@ -724,5 +724,14 @@
   },
   "xSigninStopped": {
     "message": "C'est fait. Le module ne peut plus lire votre connexion X ; le bouton redemandera si vous en avez besoin."
+  },
+  "runningNow": {
+    "message": "En cours"
+  },
+  "stillWorking": {
+    "message": "Le travail continue, mise à jour de l'état"
+  },
+  "waitingReply": {
+    "message": "En attente de la réponse de tarjim"
   }
 }

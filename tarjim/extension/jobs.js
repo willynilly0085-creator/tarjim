@@ -1,9 +1,11 @@
-import { api, failureText, modeLabel, post, sinceText, stageLabel, stepsFor, t } from "./shared.js";
-import { noticeJobs } from "./star.js";
+import { $ } from "./dom.js";
+import { percent } from "./percent.js";
+import { failureText, modeLabel, post, sinceText, stageLabel, stepsFor, t } from "./shared.js";
 import { showNotes, showPost } from "./summary.js";
 import { xSigninButtons } from "./xsignin.js";
 
 const rows = new Map();
+export const underWay = (job) => !job.finished && job.stage !== "queued";
 const spoken = new Map();
 
 function stepItem(stage, index, current, labelled) {
@@ -132,13 +134,19 @@ function metaText(job, languages) {
   return `${language} · ${modeLabel(job.mode)}${since}`;
 }
 
+// The stage and the percent are always said together while a job runs.
+function stageText(job) {
+  const label = job.paused ? t("stagePaused") : stageLabel(job.stage);
+  return underWay(job) ? `${label} · \u2066${percent(job)}%\u2069` : label;
+}
+
 function paint(row, job, languages, refresh) {
   if (row.dataset.stage && row.dataset.stage !== job.stage) say(row, "");  // old news for this job
   row.dataset.stage = job.stage;
   row.dataset.paused = String(Boolean(job.paused));
   row.querySelector(".job-title").textContent = job.title;
   row.querySelector(".job-title").title = job.title;
-  row.querySelector(".job-stage").textContent = job.paused ? t("stagePaused") : stageLabel(job.stage);
+  row.querySelector(".job-stage").textContent = stageText(job);
   row.querySelector(".job-meta").textContent = metaText(job, languages);
   const error = row.querySelector(".job-error");
   error.hidden = job.stage !== "failed";
@@ -157,34 +165,28 @@ function announce(job) {
   }
 }
 
-export function renderJobs(jobs, languages, refresh) {
-  const list = document.getElementById("jobs");
-  const template = document.getElementById("job-template");
-  document.getElementById("empty").hidden = jobs.length > 0;
-  const ordered = jobs.map((job) => {
-    let row = rows.get(job.id);
-    if (!row) {
-      row = template.content.firstElementChild.cloneNode(true);
-      rows.set(job.id, row);
-    }
-    paint(row, job, languages, refresh);
-    announce(job);
-    return row;
-  });
+function rowFor(job) {
+  if (!rows.has(job.id)) rows.set(job.id, $("job-template").content.firstElementChild.cloneNode(true));
+  return rows.get(job.id);
+}
+
+function fill(list, jobs) {
+  const ordered = jobs.map(rowFor);
   const same = ordered.length === list.children.length && ordered.every((row, i) => list.children[i] === row);
   if (!same) list.replaceChildren(...ordered);
 }
 
-export function watchJobs(languages) {
-  const refresh = async () => {
-    try {
-      const jobs = await api("/jobs");
-      renderJobs(jobs, languages, refresh);
-      noticeJobs(jobs);
-    } catch {
-      /* the connection state is shown by the header */
-    }
-  };
-  refresh();
-  return setInterval(refresh, 2000);
+// What runs now stands first, above the form: at the end of the window it was out of sight.
+export function renderJobs(jobs, languages, refresh) {
+  const running = jobs.filter(underWay);
+  const others = jobs.filter((job) => !underWay(job));
+  fill($("running-jobs"), running);
+  fill($("jobs"), others);
+  $("running").hidden = running.length === 0;
+  $("recent").hidden = others.length === 0 && running.length > 0;
+  $("empty").hidden = jobs.length > 0;
+  jobs.forEach((job) => {
+    paint(rowFor(job), job, languages, refresh);
+    announce(job);
+  });
 }

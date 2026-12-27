@@ -724,5 +724,14 @@
   },
   "xSigninStopped": {
     "message": "Erledigt. Die Erweiterung kann deine X-Anmeldung nicht mehr lesen; die Schaltfläche fragt erneut, wenn du sie brauchst."
+  },
+  "runningNow": {
+    "message": "Läuft gerade"
+  },
+  "stillWorking": {
+    "message": "Läuft weiter, Status wird aktualisiert"
+  },
+  "waitingReply": {
+    "message": "Warten auf Antwort von tarjim"
   }
 }

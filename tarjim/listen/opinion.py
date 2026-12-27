@@ -44,7 +44,7 @@ def agreeing(words: list[Word], local: str, heard: str) -> list[Word]:
     return []
 
 
-def sounded(words: list[Word], wav: Any) -> list[Word]:
+def sounded(words: list[Word], wav: Any, language: str = "") -> list[Word]:
     """The local words the sound confirms where they are timed (asr/confirm.py, 2026-11-08), read
     from the letters the aligner hears in the whole clip once for timing anyway; what is left out
     is said once in the log and counted."""
@@ -52,13 +52,15 @@ def sounded(words: list[Word], wav: Any) -> list[Word]:
         return words
     from tarjim.asr.align import shared_aligner
     from tarjim.asr.confirm import confirmed, unchecked
+    from tarjim.asr.numbers import aloud
     from tarjim.memory import heavy
 
     with heavy():
         engine = shared_aligner()
         emitter = getattr(engine, "emitter", None)  # a stand-in aligner has no ears
         letters = None if emitter is None else emitter.emissions(wav)
-    kept = unchecked(words) if letters is None else confirmed(letters, words, engine.tokens)
+    kept = unchecked(words) if letters is None else confirmed(
+        letters, words, aloud(engine.tokens, language))
     told(kept)
     return kept.words
 

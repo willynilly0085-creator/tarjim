@@ -24,6 +24,8 @@ from tarjim.listen.coverage import (
 )
 from tarjim.listen.gemini_listen import Utterance
 from tarjim.listen.merge import Fill
+from tarjim.listen.sayable import sayable
+from tarjim.listen.speaking import voiced
 from tarjim.listen.vote import norm
 from tarjim.models import Word
 from tarjim.scripts import split_words
@@ -33,8 +35,6 @@ REPEATED = 0.6  # share of its words already said by a line close by: the same s
 NEAR = 3.0
 LINE_PAUSE = 0.7  # local words become lines at pauses this long
 LINE_WORDS = 12
-TURN_GAP = 0.3  # seconds: a line this close to a turn goes on with it
-MAIN = "S1"  # the speaker of a line with no turn heard anywhere
 __all__ = ["NOT_ASKED", "NOT_REPAIRED", "described", "still_left"]  # in coverage.py, 2026-11-08
 
 Relisten = Callable[[float, float], list[Utterance]]  # asked about a gap, in clip times
@@ -86,35 +86,6 @@ def from_words(words: list[Word]) -> list[Utterance]:
             groups.append([word])
     return [Utterance(g[0].start, g[-1].end, g[0].speaker, " ".join(w.text for w in g),
                       request="local") for g in groups]
-
-
-def apart(line: Utterance, turn: Utterance) -> float:
-    return max(turn.start - line.end, line.start - turn.end, 0.0)
-
-
-def adjacent(line: Utterance, turns: list[Utterance]) -> list[Utterance]:
-    before = [t for t in turns if t.end <= line.start]
-    after = [t for t in turns if t.start >= line.end]
-    return [*([max(before, key=lambda t: t.end)] if before else []),
-            *([min(after, key=lambda t: t.start)] if after else [])]
-
-
-def speaker_of(line: Utterance, turns: list[Utterance]) -> str:
-    """The speaker of the turn next to the line, when it is closer than TURN_GAP, else of the
-    nearest turn."""
-    speaking = [t for t in turns if t.speaker]
-    close = [t for t in adjacent(line, speaking) if apart(line, t) < TURN_GAP]
-    found = min(close or speaking, key=lambda t: apart(line, t), default=None)
-    return found.speaker if found else line.speaker or MAIN
-
-
-def voiced(fills: list[Utterance], lines: list[Utterance]) -> list[Utterance]:
-    """Lines made from the local words, which name no speaker, each with the speaker of the turn
-    it goes on with: before 2026-11-08 they had none and were shown in the main colour."""
-    out: list[Utterance] = []
-    for line in fills:
-        out.append(replace(line, speaker=line.speaker or speaker_of(line, [*lines, *out])))
-    return out
 
 
 class Mender:
@@ -177,7 +148,8 @@ class Mender:
         if gap.unspoken:  # only local words call it speech, not the sound (2026-11-09)
             return [], UNSPOKEN
         heard = self.heard_again(gap)
-        again = [u for u in heard if self.novel(u, lines)] if isinstance(heard, list) else []
+        again = [u for u in heard if sayable(u) and self.novel(u, lines)] \
+            if isinstance(heard, list) else []
         if again:
             return again, f"re-listened with {self.name}: {len(again)} lines"
         local = self.from_local(gap, lines)

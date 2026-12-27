@@ -1,4 +1,3 @@
-import json
 from collections.abc import Callable
 from contextvars import copy_context
 from dataclasses import replace
@@ -8,10 +7,12 @@ from typing import NamedTuple
 
 from tarjim import guards, media, post
 from tarjim.asr.voices import Voices, voices_of
+from tarjim.cuts import cuts_for
 from tarjim.doubts import reviewed
 from tarjim.findings import findings
 from tarjim.hearing import transcript_for
 from tarjim.job import Job
+from tarjim.meanwhile import meanwhile
 from tarjim.models import Cue, Word
 from tarjim.prefs.active import active, using
 from tarjim.qa import Issue, check
@@ -40,23 +41,6 @@ def first_failure(failures: list[Exception]) -> RuntimeError:
 
 def quiet(_stage: str) -> None:
     return None
-
-
-def cuts_for(job: Job) -> list[float]:
-    """Where the picture cuts, at the person's sensitivity; none when lines are not to end at
-    them (2026-11-09). Each sensitivity keeps its own cuts."""
-    timing = active().timing
-    if not timing.end_at_cuts:
-        return []
-    usual = timing.scene_sensitivity == media.SCENE_THRESHOLD
-    cached = job.cache / ("cuts.json" if usual else f"cuts-{timing.scene_sensitivity:g}.json")
-    if cached.exists():
-        return list(json.loads(cached.read_text(encoding="utf-8")))
-    cuts = media.scene_cuts(job.video, timing.scene_sensitivity)
-    if cuts is None:
-        return []
-    cached.write_text(json.dumps(cuts), encoding="utf-8")
-    return cuts
 
 
 class Around(NamedTuple):
@@ -175,18 +159,23 @@ def run(job: Job, report: Report = quiet) -> tuple[list[Cue], list[Issue]]:
         return work(job, report)
 
 
+def heard(job: Job, report: Report) -> tuple[list[Word], list[float]]:
+    """What is said, and where the picture cuts, found while the sound is heard (meanwhile.py)."""
+    with meanwhile(lambda: cuts_for(job)) as cuts:
+        return transcript_for(job, report).words, cuts()
+
+
 def work(job: Job, report: Report) -> tuple[list[Cue], list[Issue]]:
     guards.reset()  # each job counts from nothing, the command line's too (2026-11-08)
     job.claim_cache()
     media.check_readable(job.video)
     report("hearing")
-    words = transcript_for(job, report).words
+    words, cuts = heard(job, report)
     findings().guarded()  # once per job, when every guard has had its say (2026-11-08)
     info = media.probe(job.video)
     # the target language's rules, its lines shortened for the picture's shape: before
     # 2026-11-08 the cues were cut by the default rules whatever the language
     rules = fitted(job.rules, info.width, info.height, active().look)
-    cuts = cuts_for(job)
     cues = build_cues(words, cuts, rules)
     report("translating")
     voices = voices_of(job.video, words)

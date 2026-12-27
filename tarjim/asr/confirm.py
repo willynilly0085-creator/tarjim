@@ -30,6 +30,7 @@ import numpy as np
 from tarjim.asr.agree import FOUND, Tokens, run_score, runs
 from tarjim.asr.spread import longest
 from tarjim.models import Word
+from tarjim.scripts import joined
 
 NEAR = 0.85  # of the clip's median found run (by words): a run found less is not kept
 STRETCH = 30.0  # seconds of runs around a run judged with it
@@ -67,7 +68,7 @@ def scored(logp: np.ndarray, words: list[Word], tokens: Tokens) -> list[Judged]:
     """Each run with its score where it is timed; a run with fewer letters than LETTERS (or than
     the clip's longest run, when every run is short) is not judged alone."""
     found = [run[k:k + WORDS] for run in runs(words) for k in range(0, len(run), WORDS)]
-    letters = [sum(len(tokens(w.text)) for w in run) for run in found]
+    letters = [len(tokens(joined([w.text for w in run]))) for run in found]
     need = max(1, min(LETTERS, max(letters, default=0)))
     return [(run, run_score(logp, run, tokens) if count >= need else None)
             for run, count in zip(found, letters, strict=True)]

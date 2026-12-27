@@ -24,6 +24,7 @@ NAMES = (
     "fuse.retimed",  # a line's words re-timed by the local listener's times
     "align.evened",  # lines spread evenly over their time: the sound could not follow them
     "align.said_over",  # short replies said over a turn, aligned on their own
+    "align.gathered",  # words with a character found seconds from the rest, put back beside it
     "align.unwaited",  # turns begun over another's end, timed again inside their own time
     "align.echoed",  # ...whose new times took another turn's same words, not kept (2026-11-09)
     "timing.apart",  # added lines aligned in more than one stretch of sound
@@ -43,6 +44,7 @@ NAMES = (
     "recover.fuller",  # the middle pass kept over a vote that kept under half of it
     "vote.extras",  # lines the base pass missed that other passes heard
     "vote.extra_dropped",  # ...left out as a copy of a line already kept
+    "repair.unsayable",  # a line heard again with more words than its time can hold
     "repair.overlaps",  # a line heard again inside a line already there
     "repair.repeats",  # a line heard again that says what a line close by says
     "repair.fills",  # lines the lines' check added

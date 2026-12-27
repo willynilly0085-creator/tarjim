@@ -2,6 +2,7 @@ from tarjim.breaks import SENTENCE_END, best_split
 from tarjim.dialogue import Piece, merge_short, with_replies
 from tarjim.fit import fit_timing
 from tarjim.models import Cue, Word, join_words
+from tarjim.phrases import inside
 from tarjim.rules import DEFAULT_RULES, Rules
 from tarjim.speakers import who
 from tarjim.tracks import tracks
@@ -26,13 +27,13 @@ def ends_sentence(word: Word) -> bool:
 def split_blocks(words: list[Word], cuts: list[float], rules: Rules) -> list[Piece]:
     labelled = any(word.speaker for word in words)
     cut_breaks = set() if labelled else snap_cuts(words, cuts, rules.cut_snap)
-    between = cuts_between(words, cuts)
+    between, tied = cuts_between(words, cuts), inside(words)
     blocks: list[Piece] = []
     for index, word in enumerate(words):
         at_cut = index in cut_breaks
         prev = blocks[-1].words[-1] if blocks else None
         changed = prev is not None and speaker_changed(prev, word, labelled, at_cut)
-        if prev is None or changed or is_break(prev, word, at_cut, rules):
+        if prev is None or changed or (index not in tied and is_break(prev, word, at_cut, rules)):
             blocks.append(Piece([], new_speaker=changed, after_cut=at_cut or index in between))
         blocks[-1].words.append(word)
     return blocks
@@ -80,7 +81,8 @@ def gap_containing(words: list[Word], cut: float) -> int | None:
 def split_long(block: Piece, rules: Rules) -> list[Piece]:
     if len(block.words) < MIN_SPLITTABLE or fits(block.words, rules):
         return [block]
-    index = best_split(block.words)
+    tied = inside(block.words)
+    index = best_split(block.words, [k for k in range(1, len(block.words)) if k not in tied])
     head = Piece(block.words[:index], block.new_speaker, block.after_cut)
     tail = Piece(block.words[index:], new_speaker=False)
     return split_long(head, rules) + split_long(tail, rules)

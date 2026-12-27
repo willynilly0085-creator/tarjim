@@ -724,5 +724,14 @@
   },
   "xSigninStopped": {
     "message": "وقف. الإضافة ما عاد تقدر تقرأ دخولك في إكس، والزر يسألك من جديد لو احتجته."
+  },
+  "runningNow": {
+    "message": "شغّال الحين"
+  },
+  "stillWorking": {
+    "message": "الشغل ماشي، أحدّث الحالة"
+  },
+  "waitingReply": {
+    "message": "أنتظر رد ترجم"
   }
 }

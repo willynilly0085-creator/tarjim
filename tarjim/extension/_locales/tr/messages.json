@@ -724,5 +724,14 @@
   },
   "xSigninStopped": {
     "message": "Tamam. Eklenti artık X oturumunu okuyamaz; gerekirse düğme yeniden sorar."
+  },
+  "runningNow": {
+    "message": "Şu an çalışıyor"
+  },
+  "stillWorking": {
+    "message": "İş sürüyor, durum güncelleniyor"
+  },
+  "waitingReply": {
+    "message": "tarjim yanıtı bekleniyor"
   }
 }

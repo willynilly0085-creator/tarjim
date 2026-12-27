@@ -32,7 +32,7 @@ def listen_and_align(job: Job, audio: Path, heard: Heard,
     report("timing")
     wav, rate = soundfile.read(str(audio), dtype="float32")
     opinion = second_opinion(audio, heard)
-    kept = sounded(opinion, wav)
+    kept = sounded(opinion, wav, heard.language)
     # one map of the clip's speech for every timing, the detector run once (2026-11-09)
     lines = [(u.start, u.end) for u in heard.utterances]
     speech = clip_map(job.cache, Clip(audio, wav, rate), lines)
@@ -49,7 +49,8 @@ def listen_and_align(job: Job, audio: Path, heard: Heard,
     # which is no witness to its own hearing
     second = backing(opinion, kept) if heard.local_words is None else []
     again = [fill.line for fill in done.fills if fill.line.request not in OWN_WORDS]
-    words = final_words(done.transcript.words, (wav, rate), Witnesses(heard.passes, second, again))
+    words = final_words(done.transcript.words, (wav, rate),
+                        Witnesses(heard.passes, second, again, heard.language))
     return replace(done.transcript, words=words), done.whole and not heard.backup
 
 
@@ -57,6 +58,7 @@ class Witnesses(NamedTuple):
     passes: list[list[Utterance]]
     local: list[Word]
     again: list[Utterance]
+    language: str = ""
 
 
 def final_words(words: list[Word], sound: tuple[Any, int], who: Witnesses) -> list[Word]:
@@ -70,7 +72,7 @@ def final_words(words: list[Word], sound: tuple[Any, int], who: Witnesses) -> li
     wav, rate = sound
     if active().listen.voice_check:
         words = by_voice(words, wav, rate)
-    return witnessed(final_scores(wav, words), who.passes, who.local, who.again)
+    return witnessed(final_scores(wav, words, who.language), who.passes, who.local, who.again)
 
 
 def second_opinion(audio: Path, heard: Heard) -> list[Word]:

@@ -8,6 +8,7 @@ from tarjim.findings import findings
 from tarjim.gemini_client import QuotaExhausted
 from tarjim.job import Job, checkpoint
 from tarjim.listen.asked import TRIES
+from tarjim.listen.early import begin, taken
 from tarjim.listen.heard_align import listen_and_align, mapped
 from tarjim.listen.kept import forget, keep_heard, keep_transcript, load_heard, reusable
 from tarjim.listen.known import tell
@@ -127,9 +128,10 @@ def listen_with(provider: str, video: Path, audio: Path) -> Heard:
         return once(media.audio_bytes(video, start, end if end > start else None))
 
     regions = speech_regions_of(audio) if is_long(duration) else []
+    if active().listen.second_opinion:  # its words are needed next, whatever is heard
+        begin(audio, lambda: qwen_transcript(audio))
     with heard_by(provider):
         return listen_in_chunks(duration, regions, listen_span)
-
 
 
 def cloud_listener(provider: str) -> Callable[[bytes], Heard]:
@@ -164,7 +166,7 @@ def second_opinion(audio: Path, language: str = "") -> list[Word]:
     from tarjim.listen.opinion import agreeing
 
     try:
-        heard = qwen_transcript(audio)
+        heard = taken(audio, lambda: qwen_transcript(audio))
     except (RuntimeError, ValueError, MemoryError, OSError, ImportError) as error:
         # said once, with why: before 2026-11-08 a computer that could not run it lost the
         # second opinion with no trace in the log
@@ -180,7 +182,7 @@ def local_transcript(audio: Path, failure: RuntimeError | None = None) -> Transc
     speech (music alone) gets no subtitles. Since 2026-11-08 a computer too weak to run it (out
     of memory) is that case too, where before the job failed with the memory error."""
     try:
-        return qwen_transcript(audio)
+        return taken(audio, lambda: qwen_transcript(audio))
     except (RuntimeError, ValueError, MemoryError, OSError, ImportError) as error:
         print(f"listening: the listener on this computer could not stand in "
               f"({type(error).__name__}: {str(error)[:200]})", flush=True)

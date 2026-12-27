@@ -12,6 +12,7 @@ from tarjim.breaks import best_split
 from tarjim.dialogue import MAX_SPEAKERS, last_end, like
 from tarjim.joins import Frame, joinable, joined, joined_parts
 from tarjim.models import Cue, Word
+from tarjim.phrases import inside
 
 
 def handed(cues: list[Cue], index: int, frame: Frame) -> int | None:
@@ -34,7 +35,7 @@ def with_head(cue: Cue, turn: Cue, frame: Frame) -> list[Cue] | None:
     if not (one_part(cue) and one_part(turn)):
         return None
     words = turn.words
-    fits = [k for k in range(1, len(words)) if exchange(cue, piece(turn, words[:k]), frame)]
+    fits = [k for k in whole(words) if exchange(cue, piece(turn, words[:k]), frame)]
     if not fits:
         return None
     at = best_split(words, fits)
@@ -45,11 +46,17 @@ def with_tail(turn: Cue, cue: Cue, frame: Frame) -> list[Cue] | None:
     if not (one_part(cue) and one_part(turn)):
         return None
     words = turn.words
-    fits = [k for k in range(1, len(words)) if exchange(piece(turn, words[k:]), cue, frame)]
+    fits = [k for k in whole(words) if exchange(piece(turn, words[k:]), cue, frame)]
     if not fits:
         return None
     at = best_split(words, fits)
     return [piece(turn, words[:at]), joined(piece(turn, words[at:]), cue, frame)]
+
+
+def whole(words: list[Word]) -> list[int]:
+    """Where a turn may be cut: never inside a word of an unspaced script (tarjim/phrases.py)."""
+    tied = inside(words)
+    return [k for k in range(1, len(words)) if k not in tied]
 
 
 def exchange(first: Cue, second: Cue, frame: Frame) -> bool:

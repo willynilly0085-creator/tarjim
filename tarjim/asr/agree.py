@@ -15,7 +15,9 @@ from typing import Any
 import numpy as np
 
 from tarjim.asr.ctc import FRAME, token_spans
+from tarjim.asr.numbers import aloud
 from tarjim.models import Word
+from tarjim.scripts import joined
 
 SLACK = 0.5  # seconds of sound either side of a run's own time
 RUN_GAP = 0.6  # seconds between two words that ends a run
@@ -47,7 +49,7 @@ def runs(words: list[Word]) -> list[list[Word]]:
 
 def run_score(logp: np.ndarray, run: list[Word], tokens: Tokens) -> float | None:
     """How likely the run's letters are in its own stretch of sound; None for no letters."""
-    letters = [t for word in run for t in tokens(word.text)]
+    letters = tokens(joined([word.text for word in run]))
     if not letters:
         return None
     low = max(0, int((run[0].start - SLACK) / FRAME))
@@ -56,14 +58,15 @@ def run_score(logp: np.ndarray, run: list[Word], tokens: Tokens) -> float | None
     return 0.0 if spans is None else float(np.mean([score for *_, score in spans]))
 
 
-def scorer(engine: Any, wav: Any) -> Score | None:
+def scorer(engine: Any, wav: Any, language: str) -> Score | None:
     """How likely a run is said where it is timed, by the aligner's own ears; None for a
     stand-in aligner with none."""
     emitter = getattr(engine, "emitter", None)
     if emitter is None:
         return None
     logp = emitter.emissions(wav)  # the whole clip's letters, heard once (asr/letters.Letters)
-    return lambda run: run_score(logp, run, engine.tokens)
+    tokens = aloud(engine.tokens, language)
+    return lambda run: run_score(logp, run, tokens)
 
 
 def agreement(logp: np.ndarray, words: list[Word], tokens: Tokens) -> float | None:

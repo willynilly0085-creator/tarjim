@@ -60,7 +60,7 @@ class Timer:
     def agreement(self, words: list[Word]) -> float | None:
         """The share of words said where they are timed (asr/agree.py); None when it cannot
         be told. Read from the runs' scores (2026-11-09), given here once for this timing."""
-        found = run_scored(self.wav, words) if words else None
+        found = run_scored(self.wav, words, self.language) if words else None
         return share_scored(found) if found else None
 
     def passes(self) -> int:
@@ -91,7 +91,7 @@ def timed(sound: Any, utterances: list[Utterance], timer: "Timer") -> tuple[list
     return words, set(getattr(engine, "dropped", ()))
 
 
-def run_scored(wav: Any, words: list[Word]) -> list[Word] | None:
+def run_scored(wav: Any, words: list[Word], language: str = "") -> list[Word] | None:
     """The words with their run's strict score (asr/agree.scored), from the clip's letters heard
     once; None for a stand-in aligner with no ears. Read on the final words, after the voices
     gave each its speaker (listen/heard_align.py), so a run's score is the one it is shown with
@@ -101,18 +101,18 @@ def run_scored(wav: Any, words: list[Word]) -> list[Word] | None:
     from tarjim.memory import heavy
 
     with heavy():
-        score = scorer(shared_aligner(), wav)
+        score = scorer(shared_aligner(), wav, language)
         return scored(words, score) if score else None
 
 
-def final_scores(wav: Any, words: list[Word]) -> list[Word]:
+def final_scores(wav: Any, words: list[Word], language: str = "") -> list[Word]:
     """The words as shown with their run's strict score, when the aligner is in memory: the
     timing made it, or a test put a stand-in there; it is never loaded for this alone."""
     from tarjim.asr import align
 
     info = getattr(align.shared_aligner, "cache_info", None)
     made = info is None or info().currsize > 0
-    return (run_scored(wav, words) if made and words else None) or words
+    return (run_scored(wav, words, language) if made and words else None) or words
 
 
 def kept_lines(words: list[Word], dropped: set[int],

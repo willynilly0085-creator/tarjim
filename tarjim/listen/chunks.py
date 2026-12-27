@@ -13,7 +13,7 @@ from dataclasses import replace
 from itertools import pairwise
 
 from tarjim import guards
-from tarjim.job import checkpoint
+from tarjim.job import checkpoint, progress
 from tarjim.listen.gemini_listen import Utterance
 from tarjim.listen.lead import lead_of, pieces_of
 from tarjim.listen.links import named
@@ -133,12 +133,18 @@ def listen_one(span: Span, listen_span: ListenSpan) -> Heard:
         return listen_span(*span)
 
 
+def counted(k: int, asked: list[Span], listen_span: ListenSpan) -> Heard:
+    heard = listen_one(asked[k], listen_span)
+    progress(k + 1, len(asked))
+    return heard
+
+
 def heard_together(asked: list[Span], listen_span: ListenSpan, at_once: int) -> list[Heard]:
     """The pieces' hearings, in order, up to at_once asked at the same time (2026-12-02: a
     two-hour clip heard one piece after another took over an hour before translation began).
     A piece's hearing needs nothing from the one before it: each hears its own lead of sound."""
     if at_once <= 1:
-        return [listen_one(span, listen_span) for span in asked]
+        return [counted(k, asked, listen_span) for k in range(len(asked))]
     with ThreadPoolExecutor(max_workers=at_once) as pool:
         # each piece runs as part of the job: its pause and cancel apply, as for the passes
         futures = {pool.submit(copy_context().run, listen_one, span, listen_span): k
@@ -147,6 +153,7 @@ def heard_together(asked: list[Span], listen_span: ListenSpan, at_once: int) -> 
         for future in as_completed(futures):
             heard[futures[future]] = future.result()
             print(f"listening: {len(heard)} of {len(asked)} pieces heard", flush=True)
+            progress(len(heard), len(asked))
     return [heard[k] for k in range(len(asked))]
 
 

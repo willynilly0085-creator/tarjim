@@ -724,5 +724,14 @@
   },
   "xSigninStopped": {
     "message": "Pronto. A extensão não consegue mais ler seu login do X; o botão pergunta de novo se você precisar."
+  },
+  "runningNow": {
+    "message": "Em andamento"
+  },
+  "stillWorking": {
+    "message": "O trabalho continua, atualizando o estado"
+  },
+  "waitingReply": {
+    "message": "Aguardando a resposta do tarjim"
   }
 }

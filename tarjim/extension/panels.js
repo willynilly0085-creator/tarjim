@@ -8,6 +8,7 @@ import { showXSignin, wireXSignin } from "./xsignin.js";
 window.addEventListener("unhandledrejection", (event) => {
   if (!(event.reason instanceof ApiError)) return;
   event.preventDefault();
+  if (event.reason.kind === "slow") return;  // busy, not stopped: what is drawn stays
   if (event.reason.kind === "token") showPair();
   else show("offline");
 });
@@ -20,7 +21,7 @@ async function pair(event, ready) {
     $("pair-error").hidden = true;
     await ready();
   } catch (error) {
-    $("pair-error").textContent = t(error.kind === "offline" ? "actionOffline" : "pairWrong");
+    $("pair-error").textContent = t(["offline", "slow"].includes(error.kind) ? "actionOffline" : "pairWrong");
     $("pair-error").hidden = false;
   }
 }

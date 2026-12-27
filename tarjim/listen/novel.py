@@ -18,8 +18,8 @@ from tarjim.listen.repair import (
     Mender,
     Relisten,
     from_words,
-    voiced,
 )
+from tarjim.listen.speaking import voiced
 from tarjim.listen.vote import norm
 from tarjim.models import Word
 from tarjim.scripts import split_words
