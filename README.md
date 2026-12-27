@@ -289,6 +289,9 @@ None right now: no library tarjim installs has a published security issue that i
   When a video of 5 minutes or more is checked and Gemini hears it, short pieces of its sound go to
   Gemini a second time. When such a video already has subtitles drawn on it and Gemini hears or translates
   it, the strips of the picture that hold those subtitles go to Gemini too, to compare with them.
+  So that what is written in the scenes can be translated, small grey frames of a video of 5 minutes or
+  more, one every two seconds, go to Gemini as well when it hears or translates the video; **Translate
+  what is written in the picture** in **Settings** turns that off.
   If you choose a second reviewer for long videos, the text of the video goes to that service as well.
   In local mode nothing leaves: this was measured by watching every connection during a full local
   job, dubbing included (zero external connections). Models load offline; the internet is used

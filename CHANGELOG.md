@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.49 (2026-12-28)
+
+- **What is written in the picture is translated too.** A letter, a sign, a phone's screen, a title such
+  as "Three months later" or a character's name gets its translation at the top while it shows, on a
+  small light card that nobody takes for speech. It works in films, anime and ordinary videos of 5
+  minutes or more, and needs Gemini as the engine that hears or translates.
+- The card covers no face and no writing. When the scene changes under a title that stays up, it moves
+  with the cut to where the picture is free. Writing that fills the whole picture gets no card.
+- Logos, account names, signs in the background and the maker's own subtitles are left alone, and so is
+  what someone reads out loud.
+- To turn it off, or change the length it starts from: **Settings**, "Translate what is written in the
+  picture".
+
 ## 1.1.48 (2026-12-28)
 
 - **The check of a whole translation now starts from 5 minutes, not 30.** Shorter videos stay as fast

@@ -15,9 +15,9 @@ from tarjim.render.ass import render_ass
 from tarjim.render.canvas import Canvas
 from tarjim.render.mark import Mark
 from tarjim.rules import rules_for
-from tarjim.signs import find, place, run, say, tiles, when
+from tarjim.signs import find, place, run, say, spans, tiles, when
 from tarjim.signs.find import Sign
-from tarjim.signs.when import Box
+from tarjim.signs.when import Box, Scene
 from tarjim.translate.prompt import Brief
 
 CANVAS = Canvas(1920, 1080)
@@ -25,6 +25,13 @@ RULES = rules_for(language("ar"))
 INFO = media.VideoInfo(1920, 1080, 600.0)
 CUES = [Cue(10.0, 12.0, [Word("Read this, please.", 10.0, 12.0)], "اقرا هذا.")]
 SIGN = Sign(10.0, 14.0, "THE NINTH NIGHT", "title: the time", "الليلة التاسعة")
+ALL_FREE = [Scene(10.0, 14.0, [])]
+
+
+@pytest.fixture(autouse=True)
+def in_order(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The engine's answers below come from a list."""
+    monkeypatch.setattr(when, "together", lambda work, items: [work(one) for one in items])
 
 
 class Sees:
@@ -52,10 +59,9 @@ def one_sheet(*times: float) -> tiles.Sheet:
     return tiles.Sheet([(at, at + 2) for at in times], b"")
 
 
-def test_it_is_off_until_asked_for_and_never_on_a_short_clip(tmp_path: Path) -> None:
-    assert not plain("ar").look.picture_text
-    assert not run.wanted(job_with(tmp_path), INFO)
-    asked = job_with(tmp_path, picture_text=True)
+def test_it_is_on_can_be_put_off_and_never_on_a_short_clip(tmp_path: Path) -> None:
+    assert not run.wanted(job_with(tmp_path, picture_text=False), INFO)
+    asked = job_with(tmp_path)
     assert run.wanted(asked, INFO) and run.wanted(asked, replace(INFO, duration=300.0))
     assert not run.wanted(asked, replace(INFO, duration=299.0))
     assert not run.wanted(asked, replace(INFO, width=0, height=0))
@@ -78,6 +84,14 @@ def test_it_shows_only_while_it_can_be_read(monkeypatch: pytest.MonkeyPatch) -> 
     exact = when.timed(Path("v"), SIGN, Sees([5, 6, 7], [1, 2, 3]))
     assert exact.start == opening[4] == 9.0
     assert exact.end == pytest.approx(closing[2] + when.STEP / 2)
+
+
+def test_two_names_over_the_same_words_are_two_signs() -> None:
+    under = "Great-grandson of Tanjiro & Kanao"
+    assert not find.same(f"Sumihiko Kamado {under}", f"Kanata Kamado {under}")
+    assert find.same(f"Giiichi Tomioka {under}", f"Giichi Tomioka {under}")
+    assert not find.same(f"Kanata Kamado {under}", f"Sumihiko Kamado {under}")
+    assert not find.same("Take 289", "Take 1,519") and find.same("Kanata Kamado", under[:0])
 
 
 def test_what_is_read_out_or_seen_again_is_not_written_twice() -> None:
@@ -130,7 +144,7 @@ def test_the_subtitle_and_the_mark_stay_clear(canvas: Canvas) -> None:
 def test_it_is_drawn_as_a_card_of_its_own_beside_the_subtitles() -> None:
     plain_file = render_ass(CUES, CANVAS, RULES)
     assert run.drawn(plain_file, [], (CANVAS, None), RULES) == plain_file
-    text = run.drawn(plain_file, [(SIGN, [])], (CANVAS, None), RULES)
+    text = run.drawn(plain_file, [(SIGN, ALL_FREE)], (CANVAS, None), RULES)
     assert text.count("\nStyle: ") == 2 and text.index("Style: Sign") < text.index("[Events]")
     line = text.strip().splitlines()[-1]
     assert ",Sign," in line and "\\an5\\pos(" in line and "الليلة التاسعة" in line
@@ -139,7 +153,7 @@ def test_it_is_drawn_as_a_card_of_its_own_beside_the_subtitles() -> None:
 
 def test_two_at_once_do_not_cover_each_other(capsys: pytest.CaptureFixture[str]) -> None:
     other = replace(SIGN, shown="طروادة")
-    text = run.drawn(render_ass(CUES, CANVAS, RULES), [(SIGN, []), (other, [])],
+    text = run.drawn(render_ass(CUES, CANVAS, RULES), [(SIGN, ALL_FREE), (other, ALL_FREE)],
                      (CANVAS, None), RULES)
     spots = [line.split("\\pos(")[1].split(")")[0] for line in text.splitlines()
              if "\\pos(" in line]
@@ -182,3 +196,45 @@ def test_a_very_narrow_picture_is_made_no_larger_than_the_limit() -> None:
     assert tiles.rows_for((1920, 1080)) == 360
     assert tiles.rows_for((16, 16384)) == tiles.TALLEST
     assert tiles.sheets_of(Path("never-opened.mp4"), (16, 16384)) == []
+
+
+LEFT, RIGHT = Box(0.0, 0.0, 1.0, 0.55), Box(0.0, 0.45, 1.0, 1.0)
+
+
+def cards(*scenes: Scene) -> list[Sign]:
+    return spans.cards(SIGN, spans.Room(scenes, [], [], CANVAS, RULES))
+
+
+def test_a_title_over_several_shots_moves_only_where_a_face_takes_its_place() -> None:
+    """The Demon Slayer film's titles stay up while the faces under them change (2026-12-28)."""
+    first, kept, moved = cards(Scene(10, 11, [LEFT]), Scene(11, 12, []), Scene(12, 14, [RIGHT])), \
+        cards(Scene(10, 12, []), Scene(12, 14, [])), cards(Scene(10, 12, [LEFT, RIGHT]),
+                                                           Scene(12, 14, []))
+    assert [(one.start, one.end) for one in first] == [(10, 12), (12, 14)]
+    assert not covers(first[0], LEFT) and not covers(first[1], RIGHT)
+    assert [(one.start, one.end) for one in kept] == [(10, 14)]
+    assert [(one.start, one.end) for one in moved] == [(12, 14)]
+    over_hair = cards(Scene(10, 14, [RIGHT], [LEFT]))
+    assert len(over_hair) == 1 and not covers(over_hair[0], RIGHT)
+    assert cards(Scene(10, 10.9, [])) == []  # up for too short to read
+
+
+def test_a_cut_under_a_title_is_seen(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(when, "frame", lambda _video, at: np.full(
+        (36, 64), 0 if at < 12 else 200, np.uint8))
+    monkeypatch.setattr(when, "jpeg", lambda _picture: b"")
+    found = when.scenes(Path("v"), SIGN, Sees({"present": True, "boxes": [
+        {"kind": "face", "box": [0, 0, 500, 500]}, {"kind": "text", "box": [1, 2]}]}))
+    assert [(one.start, one.end) for one in found] == [(10.0, 12.0), (12.0, 14.0)]
+    assert set(found[0].taken) == {Box(0.0, 0.0, 0.5, 0.5)}
+    absent = {"present": False, "boxes": []}
+    later = when.scenes(Path("v"), SIGN, Sees(absent, absent, {"present": True, "boxes": []}))
+    assert [(one.start, one.end) for one in later] == [(12.0, 14.0)]
+    with pytest.raises(LookupError):
+        when.scenes(Path("v"), SIGN, Sees(absent))
+
+
+def test_petals_over_the_whole_picture_are_no_cut(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(when, "frame", lambda _video, at: np.full(
+        (36, 64), 60 if round(at * 4) % 2 else 85, np.uint8))
+    assert when.cuts(Path("v"), SIGN) == []

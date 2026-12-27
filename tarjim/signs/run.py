@@ -20,32 +20,32 @@ from tarjim.render.mark import Mark
 from tarjim.rules import Rules
 from tarjim.signs.draw import with_signs
 from tarjim.signs.find import Sign, written
-from tarjim.signs.place import drawn_already, placed, room_of
+from tarjim.signs.place import drawn_already
 from tarjim.signs.say import translated
+from tarjim.signs.spans import SHORTEST, Room, cards
 from tarjim.signs.tiles import sheets_of
-from tarjim.signs.when import Box, boxes, timed
+from tarjim.signs.when import Scene, scenes, timed
 from tarjim.translate.prompt import Brief
 
 AT_ONCE = 6
 MINUTE = 60.0
-SHORTEST = 0.7  # seconds: anything up for less cannot be read
-Found = Sequence[tuple[Sign, list[Box]]]
+Found = Sequence[tuple[Sign, list[Scene]]]
 
 
-def looked_at(video: Path, sign: Sign, client: Any) -> tuple[Sign, list[Box]] | None:
+def looked_at(video: Path, sign: Sign, client: Any) -> tuple[Sign, list[Scene]] | None:
     """With its exact time and what its translation must not cover; nothing when that could not
     be told, as a card over a face is worse than none."""
     checkpoint()
     try:
         exact = timed(video, sign, client)
-        return exact, boxes(video, exact, client)
+        return exact, scenes(video, exact, client)
     except (RuntimeError, ValueError, LookupError, TypeError, OSError) as error:
         print(f"signs: the one at {sign.start:.0f} s left out: {type(error).__name__}", flush=True)
         return None
 
 
 def wanted(job: Job, info: media.VideoInfo) -> bool:
-    """Off as a person starts; and never on a short clip, whose answer is awaited."""
+    """Unless a person put it off; and never on a short clip, whose answer is awaited."""
     look = job.settings.look
     return (look.picture_text and info.has_picture and bool(job.burn or active().output.keep_ass)
             and info.duration >= look.picture_text_minutes * MINUTE)
@@ -84,19 +84,18 @@ def signs_of(job: Job, info: media.VideoInfo, cues: Sequence[Cue], brief: Brief)
 
 
 def drawn(subtitles: str, found: Found, picture: tuple[Canvas, Mark | None], rules: Rules) -> str:
-    """The subtitles with each sign's translation where the picture is free for it."""
+    """The subtitles with each sign's translation where each shot is free for it."""
     if not found:
         return subtitles
     canvas, mark = picture
     ours = drawn_already(canvas, mark)
     shown: list[Sign] = []
-    for sign, taken in sorted(found, key=lambda one: one[0].start):
-        others = [room_of(one, canvas, rules) for one in shown
-                  if one.start < sign.end and one.end > sign.start]
-        place = placed(sign, [*taken, *ours, *others], canvas, rules)
-        if place is None:
+    left = 0
+    for sign, seen in sorted(found, key=lambda one: one[0].start):
+        placed = cards(sign, Room(seen, ours, shown, canvas, rules))
+        if not placed:
+            left += 1
             print(f"signs: no free place at {sign.start:.1f} s", flush=True)
-        else:
-            shown.append(place)
-    print(f"signs: {len(shown)} of {len(found)} shown", flush=True)
+        shown += placed
+    print(f"signs: {len(found) - left} of {len(found)} shown", flush=True)
     return with_signs(subtitles, shown, canvas, rules)
