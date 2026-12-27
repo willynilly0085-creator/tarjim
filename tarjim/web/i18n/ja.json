@@ -514,6 +514,7 @@
   "note_check_doubt": "確認しきれなかった行（{n}）：{at}。すべて理由つきで動画の隣の check.txt にあります",
   "note_check_unseen": "確認が届かなかった行（{n}）：{at}",
   "note_check_unread": "動画に制作者の字幕がありますが、すべては読み取れなかったため、照合は不完全です",
+  "note_check_no_maker": "動画に制作者の字幕は見つからなかったため、音声だけで確認しました",
   "prefsTitle": "Settings",
   "tab_look": "Subtitle look",
   "tab_timing": "Timing and reading",

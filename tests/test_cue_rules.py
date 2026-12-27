@@ -36,7 +36,7 @@ def run_with(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, size: tuple[int, i
         seen.append(rules or DEFAULT_RULES)
         return cues
 
-    heard = type("Heard", (), {"words": []})()
+    heard = type("Heard", (), {"words": [], "language": "ja"})()
     monkeypatch.setattr(pipeline.media, "check_readable", lambda _v: None)
     monkeypatch.setattr(pipeline.media, "probe", lambda _v: media.VideoInfo(*size, 9.0))
     monkeypatch.setattr(pipeline, "transcript_for", lambda _j, _r: heard)
@@ -161,7 +161,7 @@ def test_the_picture_is_probed_once_a_run(
         probed.append(path)
         return media.VideoInfo(1080, 1920, 9.0)
 
-    heard = type("Heard", (), {"words": [Word("Hi.", 0.0, 0.5)]})()
+    heard = type("Heard", (), {"words": [Word("Hi.", 0.0, 0.5)], "language": "en"})()
     monkeypatch.setattr(pipeline.media, "check_readable", lambda _v: None)
     monkeypatch.setattr(pipeline.media, "probe", probe)
     monkeypatch.setattr(pipeline, "transcript_for", lambda _j, _r: heard)

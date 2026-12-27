@@ -1,7 +1,10 @@
 """A line that is not up while the maker's own subtitle for the same words is, moved to it
 (2026-12-27). The words are matched by their meaning (ask.py), so the time is the maker's word
-against the job's: only a line that misses it altogether is moved, and only where there is room.
+against the job's. The time comes from the sound (the owner, the same day): only a line that misses
+the maker's time altogether is moved, where there is room, and when its words are heard there. One
+that is not heard there stays and is listed.
 """
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 
 from tarjim.models import Cue, Word
@@ -75,15 +78,17 @@ def placed(cues: list[Cue], cue: Cue, span: Span) -> bool:
     return False
 
 
-def timed(cues: list[Cue], written: dict[int, list[Written]]) -> Timed:
+def timed(cues: list[Cue], written: dict[int, list[Written]],
+          heard_at: Callable[[dict[int, Span]], set[int]] = set) -> Timed:
     """Tried from the last to the first and again from the first to the last: lines that slid
     together make room for each other. The list is put back in order after (mend.ordered)."""
     found = Timed()
-    left = off(cues, written, found)
+    missed = off(cues, written, found)
+    left = {place: missed[place] for place in heard_at(missed)}
     for places in (sorted(left, reverse=True), sorted(left)):
         for place in places:
             if place in left and placed(cues, cues[place], left[place]):
                 found.moved.append(place)
                 del left[place]
-    found.late = sorted(left)
+    found.late = sorted(missed.keys() - set(found.moved))
     return found

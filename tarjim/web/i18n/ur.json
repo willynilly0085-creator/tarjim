@@ -514,6 +514,7 @@
   "note_check_doubt": "وہ سطریں جن پر جانچ کو شک ہے ({n}): {at} پر۔ سب، وجہ کے ساتھ، ویڈیو کے پاس check.txt فائل میں ہیں",
   "note_check_unseen": "وہ سطریں جن تک جانچ نہیں پہنچی ({n}): {at} پر",
   "note_check_unread": "ویڈیو پر بنانے والے کے سب ٹائٹل ہیں جو پورے نہیں پڑھے گئے، اس لیے موازنہ نامکمل ہے",
+  "note_check_no_maker": "ویڈیو پر بنانے والے کے سب ٹائٹل نہیں ملے، اس لیے جانچ صرف آواز سے ہوئی",
   "prefsTitle": "Settings",
   "tab_look": "Subtitle look",
   "tab_timing": "Timing and reading",

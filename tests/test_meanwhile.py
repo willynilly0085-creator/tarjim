@@ -19,10 +19,10 @@ def test_the_cuts_are_found_while_the_sound_is_heard(monkeypatch: pytest.MonkeyP
 
     def hear(*_: object) -> object:
         assert begun.wait(5)  # it waits for nothing the listening gives
-        return type("T", (), {"words": ["w"]})()
+        return "said"
 
     monkeypatch.setattr(pipeline, "transcript_for", hear)
-    assert pipeline.heard(None, print) == (["w"], [1.0])  # type: ignore[arg-type]
+    assert pipeline.heard(None, print) == ("said", [1.0])  # type: ignore[arg-type]
 
 
 def test_a_failure_beside_it_stops_its_program() -> None:

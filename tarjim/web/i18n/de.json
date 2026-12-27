@@ -514,6 +514,7 @@
   "note_check_doubt": "Zeilen, bei denen die Prüfung unsicher ist ({n}): bei {at}. Alle stehen mit Grund in der Datei check.txt neben dem Video",
   "note_check_unseen": "Zeilen, die die Prüfung nicht erreicht hat ({n}): bei {at}",
   "note_check_unread": "Das Video trägt Untertitel seines Urhebers, die nicht alle gelesen wurden; der Vergleich ist daher unvollständig",
+  "note_check_no_maker": "Auf dem Video wurden keine Untertitel seines Urhebers gefunden; geprüft wurde nur anhand des Tons",
   "prefsTitle": "Settings",
   "tab_look": "Subtitle look",
   "tab_timing": "Timing and reading",

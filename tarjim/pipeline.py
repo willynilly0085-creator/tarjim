@@ -6,6 +6,7 @@ from threading import Thread
 from typing import NamedTuple
 
 from tarjim import guards, media, post
+from tarjim.asr.base import Transcript
 from tarjim.asr.voices import Voices, voices_of
 from tarjim.cuts import cuts_for
 from tarjim.doubts import reviewed
@@ -16,7 +17,7 @@ from tarjim.meanwhile import meanwhile
 from tarjim.models import Cue, Word
 from tarjim.prefs.active import active, using
 from tarjim.proof.beside import with_check
-from tarjim.proof.run import Film
+from tarjim.proof.film import Film
 from tarjim.qa import Issue, check
 from tarjim.render.ass import Canvas, render_ass
 from tarjim.render.burn import burn
@@ -162,10 +163,10 @@ def run(job: Job, report: Report = quiet) -> tuple[list[Cue], list[Issue]]:
         return work(job, report)
 
 
-def heard(job: Job, report: Report) -> tuple[list[Word], list[float]]:
+def heard(job: Job, report: Report) -> tuple[Transcript, list[float]]:
     """What is said, and where the picture cuts, found while the sound is heard (meanwhile.py)."""
     with meanwhile(lambda: cuts_for(job)) as cuts:
-        return transcript_for(job, report).words, cuts()
+        return transcript_for(job, report), cuts()
 
 
 def work(job: Job, report: Report) -> tuple[list[Cue], list[Issue]]:
@@ -173,22 +174,22 @@ def work(job: Job, report: Report) -> tuple[list[Cue], list[Issue]]:
     job.claim_cache()
     media.check_readable(job.video)
     report("hearing")
-    words, cuts = heard(job, report)
+    said, cuts = heard(job, report)
     findings().guarded()  # once per job, when every guard has had its say (2026-11-08)
     info = media.probe(job.video)
     # the target language's rules, its lines shortened for the picture's shape: before
     # 2026-11-08 the cues were cut by the default rules whatever the language
     rules = fitted(job.rules, info.width, info.height, active().look)
-    cues = build_cues(words, cuts, rules)
-    voices = voices_of(job.video, words)
+    cues = build_cues(said.words, cuts, rules)
+    voices = voices_of(job.video, said.words)
     report("translating")
     around = Around(tuple(cuts), voices)
-    film = Film(job, info.duration)
-    cues = with_check(film, cues, lambda: translate(job, cues, rules, around), report)
+    cues = with_check(Film(job, info.duration, said.language), cues,
+                      lambda: translate(job, cues, rules, around), report)
     save_review(job, cues)
     summary = summary_begun(job, cues, voices)
     report("writing")
-    write_outputs(job, Made(cues, words, info, rules), report)
+    write_outputs(job, Made(cues, said.words, info, rules), report)
     summary.join()
     report("done")
     return cues, check(cues, rules)

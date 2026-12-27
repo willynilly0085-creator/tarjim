@@ -514,6 +514,7 @@
   "note_check_doubt": "Lignes dont la vérification n'est pas sûre ({n}) : à {at}. Toutes, avec la raison, sont dans le fichier check.txt à côté de la vidéo",
   "note_check_unseen": "Lignes que la vérification n'a pas pu atteindre ({n}) : à {at}",
   "note_check_unread": "La vidéo porte des sous-titres de son auteur qui n'ont pas tous été lus, la comparaison est donc incomplète",
+  "note_check_no_maker": "Aucun sous-titre de l'auteur n'a été trouvé sur la vidéo ; la vérification repose sur le son seul",
   "prefsTitle": "Settings",
   "tab_look": "Subtitle look",
   "tab_timing": "Timing and reading",

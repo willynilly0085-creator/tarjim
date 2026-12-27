@@ -514,6 +514,7 @@
   "note_check_doubt": "Baris yang masih diragukan pemeriksaan ({n}): di {at}. Semuanya, dengan alasannya, ada di berkas check.txt di samping video",
   "note_check_unseen": "Baris yang tidak sempat diperiksa ({n}): di {at}",
   "note_check_unread": "Video ini punya subtitle dari pembuatnya yang tidak semuanya terbaca, jadi perbandingannya belum lengkap",
+  "note_check_no_maker": "Tidak ditemukan subtitle dari pembuatnya di video ini, jadi pemeriksaan hanya mengandalkan suara",
   "prefsTitle": "Settings",
   "tab_look": "Subtitle look",
   "tab_timing": "Timing and reading",

@@ -12,6 +12,7 @@ The check first took this from the steady text bands tarjim's own subtitle keeps
 So the moments come from what was heard, the frames are the exact ones, a row counts when some
 part of it holds letters, whatever their colour, and text that never changes is no subtitle."""
 import time
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -70,7 +71,7 @@ def lines(picture: Look) -> np.ndarray:
 def changing(pictures: list[Look], start: int, end: int) -> bool:
     """Whether the text at these rows is another one from look to look: a logo never is."""
     seen = [s for p in pictures if (s := strokes(p[start:end])) is not None]
-    same = [alike(one, other) for one, other in zip(seen, seen[1:], strict=False)]
+    same = [alike(one, other) for one, other in pairwise(seen)]
     return bool(seen) and sum(same) <= STILL * len(same)
 
 

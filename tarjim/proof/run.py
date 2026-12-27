@@ -1,26 +1,24 @@
 """The check of a long video's subtitles, between their translation and the writing of the files."""
+from functools import partial
 from typing import NamedTuple
 
 from tarjim import media
 from tarjim.asr.sanity import plausible_line
 from tarjim.findings import findings
-from tarjim.job import PROGRESS, Job
+from tarjim.job import Job
 from tarjim.models import Cue
 from tarjim.prefs.active import active
-from tarjim.proof import mend, sheets, times, told, written
+from tarjim.proof import ears, mend, times, told
+from tarjim.proof.again import Again, Ear, begun_early, given_lines, same
 from tarjim.proof.ask import Answers, Material
-from tarjim.proof.readers import UNBUILT, answers_for
+from tarjim.proof.cast import Cast
+from tarjim.proof.film import Film
+from tarjim.proof.maker import Maker
 from tarjim.proof.sheets import Written
 from tarjim.proof.told import Checked, Doubt, doubt_of
-from tarjim.proof.where import where
+from tarjim.proof.twice import looked_at
 from tarjim.translate.glossary import current
 from tarjim.translate.prompt import Brief
-from tarjim.translate.together import parts_at_once
-
-MINUTE = 60.0
-
-
-Maker = tuple[list[Written], str]  # and told.NONE or told.UNREAD, or nothing when all is read
 
 
 class Seen(NamedTuple):
@@ -31,42 +29,11 @@ class Seen(NamedTuple):
     say: dict[str, str]
 
 
-class Film(NamedTuple):
-    job: Job
-    duration: float
-
-    @property
-    def long(self) -> bool:
-        """Only a long video is checked: a short one is seen whole by whoever asked for it."""
-        least = self.job.settings.translate.check_minutes
-        return least > 0 and self.duration >= least * MINUTE
-
-
-def to_check(job: Job) -> bool:
-    """Asked by the server before the job begins, so its steps are counted right from the start."""
-    try:
-        return Film(job, media.probe(job.video).duration).long
-    except UNBUILT:
-        return False  # the job itself says what is wrong with the file
-
-
-def maker_lines(film: Film, cues: list[Cue]) -> Maker:
-    """The subtitles its maker drew on the video, and whether there are none or not all of them
-    could be read: the job says so, for then the lines have only the sound behind them. Read while the lines are translated, so its own progress is not the job's."""
-    PROGRESS.set(lambda _done, _total: None)
-    job, duration = film
-    try:
-        band = where(job.video, cues, duration)
-        client = sheets.reader() if band else None
-        if band is None or client is None:
-            return [], told.UNREAD if band else told.NONE
-        found = written.strips(job.video, band, duration)
-        lines, lost = sheets.read(found, client, parts_at_once("gemini"))
-    except UNBUILT as error:
-        print(f"check: the maker's subtitles were not read: {error}"[:300], flush=True)
-        return [], told.UNREAD
-    print(f"check: {len(lines)} subtitle(s) by the maker on the picture", flush=True)
-    return lines, told.UNREAD if lost else "" if lines else told.NONE
+class Known(NamedTuple):
+    """What was found out while the lines were translated."""
+    maker: Maker
+    again: Again
+    cast: Cast = ()
 
 
 def crowded(cue: Cue) -> bool:
@@ -80,8 +47,7 @@ def reasons(place: int, cue: Cue, seen: Seen) -> list[str]:
     why = [found.doubts[place]] if place in found.doubts and place not in seen.at.moved else []
     placed = place in seen.at.sure or place in seen.at.moved
     judged = placed or place in found.listened
-    if place in found.unsaid:
-        why.append(say["unsaid"])
+    why += [say[name] for name in ("unsaid", "apart", "differs") if place in getattr(found, name)]
     if place in seen.at.late:
         why.append(say["late"])
     elif "timing" in seen.unsure.get(place, []) and not judged:
@@ -89,12 +55,12 @@ def reasons(place: int, cue: Cue, seen: Seen) -> list[str]:
     return why + ([say["invented"]] if crowded(cue) else [])
 
 
-def doubtful(cues: list[Cue], seen: Seen) -> list[Doubt]:
+def doubtful(cues: list[Cue], seen: Seen, again: Again) -> list[Doubt]:
     rows = []
     for place, cue in enumerate(cues):
         if cue.text.strip() and (why := reasons(place, cue, seen)):
             maker = " ".join(w.text for w in seen.found.written.get(place, []))
-            rows.append(doubt_of(cue, why, maker))
+            rows.append(doubt_of(cue, why, maker, again.lines.get(place, "")))
     return rows
 
 
@@ -112,18 +78,45 @@ def without_line(lines: list[Written], cues: list[Cue], found: Answers) -> list[
             and not any(cue.start < w.end and cue.end > w.start for cue in cues)]
 
 
-def proof(job: Job, cues: list[Cue], maker: Maker) -> None:
+def brief_of(job: Job) -> Brief:
+    return Brief(job.language, job.dialect, job.rules, glossary=current(job.target),
+                 manner=active().translate)
+
+
+def material(job: Job, cues: list[Cue], known: Known) -> Material:
+    """All the lines are checked against."""
+    brief = brief_of(job)
+    return Material(known.maker.lines, unsure_of(cues, brief),
+                    lambda a, b: media.audio_bytes(job.video, a, b), brief, known.again, known.cast)
+
+
+def with_loose(cues: list[Cue], again: Again) -> set[int]:
+    """The words in no line put among the lines in their place; which ones they are, by id."""
+    second = {id(cues[place]): said for place, said in again.lines.items()}
+    new = {id(cue) for cue in given_lines(cues, again)}
+    mend.ordered(cues, findings(), set(), set())
+    again.lines = {n: second[id(cue)] for n, cue in enumerate(cues) if id(cue) in second}
+    return new
+
+
+def said_there(ear: Ear | None, cues: list[Cue], spans: dict[int, times.Span]) -> set[int]:
+    """The lines whose words are heard at the maker's time for them."""
+    heard = ears.there(ear, spans)
+    return {place for place, said in heard.items() if said and same(cues[place].source, said)}
+
+
+def proof(film: Film, cues: list[Cue], known: Known) -> None:
     """Every line checked, what is wrong put right, the rest told on the job and in a file beside
     the video. Never fails the job: when no engine answers, it says which lines nobody checked."""
-    lines, state = maker
-    brief = Brief(job.language, job.dialect, job.rules, glossary=current(job.target),
-                  manner=active().translate)
-    given = Material(lines, unsure_of(cues, brief), lambda a, b: media.audio_bytes(job.video, a, b),
-                     brief)
-    found = answers_for(cues, given)
-    done = settled(cues, Seen(found, times.Timed(), given.unsure, told.words_for(brief.target)),
-                   given)
-    done.maker = state
+    job, ear = film.job, ears.ear_for(film)
+    begun_early(cues, known.again)
+    new = with_loose(cues, known.again)
+    given = material(job, cues, known)
+    found = looked_at(cues, given, ear)
+    seen = Seen(found, times.Timed(), given.unsure, told.words_for(given.brief.target))
+    done = settled(cues, seen, given, ear)
+    cues[:] = [cue for cue in cues if cue.text.strip() or id(cue) not in new]
+    done.maker = known.maker.state
     findings().checked = done
     file = job.output(told.SUFFIX)
     if text := told.sheet(done, job.language):
@@ -132,17 +125,18 @@ def proof(job: Job, cues: list[Cue], maker: Maker) -> None:
         file.unlink(missing_ok=True)  # an earlier run's
 
 
-def settled(cues: list[Cue], seen: Seen, given: Material) -> Checked:
+def settled(cues: list[Cue], seen: Seen, given: Material, ear: Ear | None = None) -> Checked:
     """The answers carried out. A line nobody says goes before the others are moved, so its time
     is free for the line that belongs there."""
     found, say, record = seen.found, seen.say, findings()
     mended = mend.correct(cues, found, given.brief)
-    false = mend.made_up(cues, found, given.written)
-    rows = [doubt_of(cues[place], [say["removed"]]) for place in sorted(false)]
+    false = mend.made_up(cues, found, given.written, given.again.lines)
+    gone = say["removed" if given.written else "silent"]
+    rows = [doubt_of(cues[place], [gone]) for place in sorted(false)]
     for place in false:
         cues[place].text, cues[place].start, cues[place].end = "", -1.0, -1.0
-    seen = seen._replace(at=times.timed(cues, found.written))
-    rows += doubtful(cues, seen)
+    seen = seen._replace(at=times.timed(cues, found.written, partial(said_there, ear, cues)))
+    rows += doubtful(cues, seen, given.again)
     unseen = [cue.start for place, cue in enumerate(cues)
               if place not in found.seen and cue.text.strip()]
     added, unsure = mend.fill(found.missing, cues, [*record.left, *record.given_up])

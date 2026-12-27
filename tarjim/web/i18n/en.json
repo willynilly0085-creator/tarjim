@@ -514,6 +514,7 @@
   "note_check_doubt": "Lines the check is not sure of ({n}): at {at}. All of them, with why, are in the check.txt file beside the video",
   "note_check_unseen": "Lines the check could not get to ({n}): at {at}",
   "note_check_unread": "The video has subtitles by its maker that were not all read, so the comparison with them is incomplete",
+  "note_check_no_maker": "No subtitles by its maker were found on the video, so the check relied on the sound alone",
   "prefsTitle": "Settings",
   "tab_look": "Subtitle look",
   "tab_timing": "Timing and reading",

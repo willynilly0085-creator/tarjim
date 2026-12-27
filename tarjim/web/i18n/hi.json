@@ -514,6 +514,7 @@
   "note_check_doubt": "जिन पंक्तियों पर जाँच को शक है ({n}): {at} पर। सभी, वजह के साथ, वीडियो के पास check.txt फ़ाइल में हैं",
   "note_check_unseen": "जिन पंक्तियों तक जाँच नहीं पहुँची ({n}): {at} पर",
   "note_check_unread": "वीडियो पर बनाने वाले के सबटाइटल हैं जो पूरे नहीं पढ़े गए, इसलिए मिलान अधूरा है",
+  "note_check_no_maker": "वीडियो पर बनाने वाले के सबटाइटल नहीं मिले, इसलिए जाँच सिर्फ़ आवाज़ से हुई",
   "prefsTitle": "Settings",
   "tab_look": "Subtitle look",
   "tab_timing": "Timing and reading",

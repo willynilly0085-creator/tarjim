@@ -10,7 +10,7 @@ from tarjim.fetch import is_url, resolve
 from tarjim.installer import module_command, wait_for_exit
 from tarjim.job import CHECKPOINT, NAMING, PROGRESS, Job
 from tarjim.prefs.model import Prefs
-from tarjim.proof.run import to_check
+from tarjim.proof.film import to_check
 from tarjim.server.ahead import Ahead
 from tarjim.server.app import PORT, Handler, serve
 from tarjim.server.housekeeping import Undo, made_files
