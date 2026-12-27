@@ -238,3 +238,15 @@ def test_petals_over_the_whole_picture_are_no_cut(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(when, "frame", lambda _video, at: np.full(
         (36, 64), 60 if round(at * 4) % 2 else 85, np.uint8))
     assert when.cuts(Path("v"), SIGN) == []
+
+
+def test_a_page_up_for_an_hour_is_looked_at_for_a_minute(monkeypatch: pytest.MonkeyPatch) -> None:
+    read = list[float]()
+    monkeypatch.setattr(when, "read_at", lambda _video, _sign, _client, times: [times[0]])
+    monkeypatch.setattr(when, "frame", lambda _video, at: read.append(at) or np.zeros(
+        (360, 640), np.uint8))
+    exact = when.timed(Path("v"), replace(SIGN, start=10.0, end=3610.0), Sees([]))
+    assert exact.end - exact.start == when.LONGEST
+    assert when.cuts(Path("v"), exact) == [] and len(read) == when.LONGEST / when.STEP + 1
+    held = when.small(Path("v"), 1.0)
+    assert held is not None and held.size == 45 * 80 and held.base is None

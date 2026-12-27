@@ -10,6 +10,7 @@ from typing import Any, NamedTuple, TypeVar
 
 import numpy as np
 
+from tarjim.job import checkpoint
 from tarjim.proof.sheets import jpeg
 from tarjim.signs.find import Sign
 from tarjim.signs.tiles import EVERY, frame, sheet
@@ -39,6 +40,8 @@ FULL = 1000
 CUT = 15.0  # of 255: two frames a quarter of a second apart this unlike are two shots,
 SPIKE = 2.0  # when they are this many times as unlike as those around them: petals falling over a
 AROUND = 3  # whole picture change it as much from each frame to the next
+COARSE = 8  # one dot in so many, each way, is enough to tell two shots apart
+LONGEST = 60.0  # seconds a translation stays, however long the writing does
 MOST_SCENES = 12  # a sign over more shots than these is translated in the first of them
 SHORT = 2.0  # seconds: a shot looked at twice, not three times
 
@@ -87,7 +90,7 @@ def timed(video: Path, sign: Sign, client: Any) -> Sign:
     opening, closing = together(lambda times: read_at(video, sign, client, times), edges)
     start = opening[0] if opening else sign.start
     end = closing[-1] + STEP / 2 if closing else sign.end
-    return replace(sign, start=start, end=max(end, start))
+    return replace(sign, start=start, end=min(max(end, start), start + LONGEST))
 
 
 class Scene(NamedTuple):
@@ -100,11 +103,19 @@ class Scene(NamedTuple):
 
 def cuts(video: Path, sign: Sign) -> list[float]:
     """When the picture changes under a sign that stays up."""
-    got = frames_at(video, steps(sign.start, sign.end))
+    got = [(at, one) for at, one in together(
+        lambda at: (at, small(video, at)), steps(sign.start, sign.end)) if one is not None]
     unlike = [float(np.abs(one.astype(np.int16) - last).mean())
               for (_, last), (_, one) in pairwise(got)]
     return [got[n + 1][0] for n, much in enumerate(unlike) if much > max(CUT, SPIKE * usual(
         unlike[max(0, n - AROUND):n] + unlike[n + 1:n + 1 + AROUND]))]
+
+
+def small(video: Path, at: float) -> np.ndarray | None:
+    """A copy, so the whole frame is let go at once."""
+    checkpoint()
+    whole = frame(video, at)
+    return None if whole is None else whole[::COARSE, ::COARSE].copy()
 
 
 def usual(changes: list[float]) -> float:
