@@ -41,9 +41,14 @@ in {language}. Not for cries, breaths, music or signs.
 </lines>{written}
 
 Return JSON only: a list with an item for every one of the {count} lines."""
+# The owner, 2026-12-27: what the maker wrote is the reference for meaning and names, not what was
+# heard. Before, a name "clearly heard otherwise" won over the maker's own spelling of it.
 WRITTEN_TOLD = """The video already carries subtitles by its maker, in <maker>: number [start-end] \
-text. The maker knows what is said, so where the two differ in meaning the maker's is right, but \
-for a name you clearly hear otherwise.
+text. The maker wrote what is said, so for the meaning and for every name they are the reference, \
+above what was heard: a subtitle that says something else than the maker's line for the same \
+words is wrong, even when it fits what was heard, and so is one that leaves part of it out. What \
+was heard settles only what the maker did not write. A line in <maker> that is not speech (a \
+headline, a sign, an account's name) says nothing about the subtitles: leave it.
 """
 WRITTEN_RULE = """- "written": the numbers of the maker's lines that say what this line says, by \
 meaning and not by time; an empty list when none does.

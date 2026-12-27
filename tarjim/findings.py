@@ -14,7 +14,7 @@ from typing import Any
 from tarjim import guards
 from tarjim.doubts import Doubts
 from tarjim.models import Cue
-from tarjim.proof.told import Checked
+from tarjim.proof.told import NONE, UNREAD, Checked
 from tarjim.qa import Issue
 
 Span = tuple[float, float]
@@ -160,7 +160,9 @@ def checked_notes(checked: Checked) -> list[Note]:
 
     return [said("check_fixed", checked.corrected),
             note("check_doubt", sorted(one.at for one in checked.doubts), shown=CHECKED_TIMES),
-            note("check_unseen", checked.unseen), said("check_unread", int(checked.unread))]
+            note("check_unseen", checked.unseen),
+            said("check_unread", int(checked.maker == UNREAD)),
+            said("check_no_maker", int(checked.maker == NONE))]
 
 
 FINDINGS: ContextVar[Findings | None] = ContextVar("findings", default=None)

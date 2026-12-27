@@ -8,6 +8,7 @@ from tarjim.languages import Language
 from tarjim.models import Cue
 
 SUFFIX = ".check.txt"
+NONE, UNREAD = "none", "unread"  # there are none; some are there and were not (all) read
 # In Arabic, whose readers this began with, and in English for every other language.
 WORDS = {
     "ar": {"head": "الأسطر المشكوك فيها بعد فحص الترجمة", "heard": "المسموع", "line": "الترجمة",
@@ -42,7 +43,7 @@ class Checked:
     corrected: int = 0  # texts, times and lines added
     doubts: list[Doubt] = field(default_factory=list)
     unseen: list[float] = field(default_factory=list)  # lines the check never got to
-    unread: bool = False  # the maker's subtitles are there and were not read
+    maker: str = ""  # of the maker's subtitles on the picture: NONE, UNREAD, or read
     stopped: Exception | None = None
 
 

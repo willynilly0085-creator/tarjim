@@ -12,6 +12,7 @@ from tarjim.proof.ask import Answers, Material
 from tarjim.proof.readers import UNBUILT, answers_for
 from tarjim.proof.sheets import Written
 from tarjim.proof.told import Checked, Doubt, doubt_of
+from tarjim.proof.where import where
 from tarjim.translate.glossary import current
 from tarjim.translate.prompt import Brief
 from tarjim.translate.together import parts_at_once
@@ -19,7 +20,7 @@ from tarjim.translate.together import parts_at_once
 MINUTE = 60.0
 
 
-Maker = tuple[list[Written], bool]
+Maker = tuple[list[Written], str]  # and told.NONE or told.UNREAD, or nothing when all is read
 
 
 class Seen(NamedTuple):
@@ -50,22 +51,22 @@ def to_check(job: Job) -> bool:
 
 
 def maker_lines(film: Film, cues: list[Cue]) -> Maker:
-    """The subtitles its maker drew on the video, and whether some were there and not read. Read
-    while the lines are translated, so its own progress is not the job's."""
+    """The subtitles its maker drew on the video, and whether there are none or not all of them
+    could be read: the job says so, for then the lines have only the sound behind them. Read while the lines are translated, so its own progress is not the job's."""
     PROGRESS.set(lambda _done, _total: None)
     job, duration = film
     try:
-        band = written.where(job.video, cues, duration)
+        band = where(job.video, cues, duration)
         client = sheets.reader() if band else None
         if band is None or client is None:
-            return [], band is not None
+            return [], told.UNREAD if band else told.NONE
         found = written.strips(job.video, band, duration)
         lines, lost = sheets.read(found, client, parts_at_once("gemini"))
     except UNBUILT as error:
         print(f"check: the maker's subtitles were not read: {error}"[:300], flush=True)
-        return [], True
+        return [], told.UNREAD
     print(f"check: {len(lines)} subtitle(s) by the maker on the picture", flush=True)
-    return lines, lost > 0
+    return lines, told.UNREAD if lost else "" if lines else told.NONE
 
 
 def crowded(cue: Cue) -> bool:
@@ -114,7 +115,7 @@ def without_line(lines: list[Written], cues: list[Cue], found: Answers) -> list[
 def proof(job: Job, cues: list[Cue], maker: Maker) -> None:
     """Every line checked, what is wrong put right, the rest told on the job and in a file beside
     the video. Never fails the job: when no engine answers, it says which lines nobody checked."""
-    lines, unread = maker
+    lines, state = maker
     brief = Brief(job.language, job.dialect, job.rules, glossary=current(job.target),
                   manner=active().translate)
     given = Material(lines, unsure_of(cues, brief), lambda a, b: media.audio_bytes(job.video, a, b),
@@ -122,7 +123,7 @@ def proof(job: Job, cues: list[Cue], maker: Maker) -> None:
     found = answers_for(cues, given)
     done = settled(cues, Seen(found, times.Timed(), given.unsure, told.words_for(brief.target)),
                    given)
-    done.unread = unread
+    done.maker = state
     findings().checked = done
     file = job.output(told.SUFFIX)
     if text := told.sheet(done, job.language):
@@ -153,5 +154,5 @@ def settled(cues: list[Cue], seen: Seen, given: Material) -> Checked:
     print(f"check: {len(found.seen)} line(s) checked: {len(mended)} text(s) corrected, "
           f"{len(moved)} moved, {added} added, {len(false)} taken out, {len(rows)} to look at",
           flush=True)
-    return Checked(len(cues), len(mended | set(moved) | false) + added, rows, unseen, False,
-                   found.failures[-1] if unseen and found.failures else None)
+    return Checked(len(cues), len(mended | set(moved) | false) + added, rows, unseen,
+                   stopped=found.failures[-1] if unseen and found.failures else None)

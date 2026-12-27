@@ -44,19 +44,25 @@ def spread(times: list[float]) -> list[float]:
     return [times[i] for first in (0, 2, 1, 3) for i in range(first, len(times), 4)]
 
 
-def command(video: Path, at: float, seek: list[str]) -> list[str]:
+def command(video: Path, at: float, seek: list[str],
+            drawn: tuple[int, str] = (WIDTH, "gray")) -> list[str]:
     return [tool("ffmpeg"), "-hide_banner", "-loglevel", "error", "-threads", "1", *seek,
             "-ss", f"{at:.2f}", *source(video), "-an", "-frames:v", "1",
-            "-vf", f"scale={WIDTH}:-2:flags=area,format=gray", "-f", "rawvideo", "-"]
+            "-vf", f"scale={drawn[0]}:-2:flags=area,format={drawn[1]}", "-f", "rawvideo", "-"]
 
 
-def frame_from(args: list[str], limit: float) -> Frame | None:
+def raw_from(args: list[str], limit: float) -> bytes:
+    """The picture ffmpeg wrote; nothing when it could not, or not in time."""
     try:
         done = subprocess.run(args, capture_output=True, check=False, timeout=limit)
     except subprocess.TimeoutExpired:
-        return None
-    raw = done.stdout
-    if done.returncode != 0 or not raw or len(raw) % WIDTH:
+        return b""
+    return done.stdout if done.returncode == 0 else b""
+
+
+def frame_from(args: list[str], limit: float) -> Frame | None:
+    raw = raw_from(args, limit)
+    if not raw or len(raw) % WIDTH:
         return None
     return np.frombuffer(raw, np.uint8).reshape(-1, WIDTH)
 
@@ -71,10 +77,10 @@ def exact(video: Path, at: float, limit: float = BUDGET) -> Frame | None:
     return frame_from(command(video, at, []), limit)
 
 
-def within_budget(times: list[float], take: Callable[[float, float], Frame | None]
-                  ) -> list[Frame | None]:
-    """take(moment, seconds left) for each moment, AT_ONCE at a time, for BUDGET seconds."""
-    deadline = time.monotonic() + BUDGET
+def within_budget(times: list[float], take: Callable[[float, float], Frame | None],
+                  budget: float = BUDGET) -> list[Frame | None]:
+    """take(moment, seconds left) for each moment, AT_ONCE at a time, for so many seconds."""
+    deadline = time.monotonic() + budget
 
     def within(at: float) -> Frame | None:
         left = deadline - time.monotonic()
