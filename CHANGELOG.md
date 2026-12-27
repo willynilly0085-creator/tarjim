@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.1.45 (2026-12-27)
+
+- **Japanese subtitles come up when the words are said.** To find each word in the sound, tarjim
+  spelled Japanese the way Chinese is read, and numbers written in characters had no spelling at
+  all, so words that were heard correctly could be shown seconds away from where they were said, or
+  grouped at the wrong moment. Japanese is now read the way it is spoken, and a Japanese word is no
+  longer cut in two between subtitles.
+- **A sentence nobody could have said is no longer shown.** Asked again about a few seconds of music,
+  a listener could answer with a long invented sentence. A line with more words than fit in its time
+  is now left out.
+- **Long videos finish sooner on strong computers.** A film's subtitles are drawn in several parts
+  at the same time when the computer has cores and memory to spare: a film of 1 hour 48 minutes took
+  under 7 minutes instead of 16 and a half on an M5 Ultra. Videos from X are downloaded several pieces at
+  a time, the second listening on your computer and the search for cuts in the picture now go on while
+  the sound is heard, and with a Google Cloud (Vertex) or OpenAI key twice as many parts are heard at
+  once.
+- **The browser window is never empty.** While tarjim was busy with a long video, the add-on's
+  window could stay blank under "connected". It now opens with the video's name, its stage and how
+  far it is, from what it last knew, and says the work is going on while it waits for news. The
+  percentage also counts while the subtitles are written onto the video.
+
 ## 1.1.44 (2026-12-27)
 
 - **What someone says while another person cries out is no longer lost.** When two people shared a

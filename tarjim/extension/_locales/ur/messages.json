@@ -724,5 +724,14 @@
   },
   "xSigninStopped": {
     "message": "بند ہو گیا۔ ایڈ آن اب آپ کا ایکس سائن اِن نہیں پڑھ سکتا؛ ضرورت ہو تو بٹن پھر پوچھے گا۔"
+  },
+  "runningNow": {
+    "message": "ابھی جاری ہے"
+  },
+  "stillWorking": {
+    "message": "کام جاری ہے، حالت تازہ ہو رہی ہے"
+  },
+  "waitingReply": {
+    "message": "tarjim کے جواب کا انتظار ہے"
   }
 }

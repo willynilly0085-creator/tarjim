@@ -1,20 +1,25 @@
-import { watchJobs } from "./jobs.js";
+import { keepLanguages, keepSetUp, recall } from "./known.js";
+import { awaiting, linkState, reachEngine } from "./link.js";
 import {
-  api, loadWords, remember, settings, startJob, t, uiDirection, uiLanguage, wakeEngine,
+  api, loadKeptWords, loadWords, remember, settings, startJob, t, uiDirection, uiLanguage,
 } from "./shared.js";
 import { downloadable } from "./posts.js";
-import { chosenQuality, forgetQuality, heardLink, onQuality, qualityBlocked, soundOnly } from "./quality.js";
+import { chosenQuality, onQuality, qualityBlocked, soundOnly } from "./quality.js";
 import { clearPending, describeSource } from "./source.js";
 import { $, show } from "./dom.js";
 import { showEngine } from "./engine.js";
+import { clearFile, wireFile } from "./file.js";
+import { underWay } from "./jobs.js";
 import { claimPending } from "./pairing.js";
 import { showLinkedVoices } from "./keys.js";
 import { autoPair, openSettings, showPair, wirePanels } from "./panels.js";
-import { isMedia, sendProblem, showProgress, tooBig, upload } from "./upload.js";
+import { sendProblem, showProgress, upload } from "./upload.js";
+import { watchJobs } from "./watch.js";
 
+const SOON = 300;  // a window with nothing of its own yet says what it waits for
 const params = new URLSearchParams(location.search);
 const pageMode = params.get("page") === "1";
-const state = { url: "", file: null, languages: new Map(), poll: 0 };
+const state = { url: "", file: null, languages: new Map(), stop: () => {} };
 
 function applyText() {
   document.documentElement.lang = uiLanguage();
@@ -28,43 +33,64 @@ function applyText() {
   document.body.classList.toggle("windows", navigator.userAgent.includes("Windows"));
 }
 
-function linkState(online) {
-  $("link-state").dataset.state = online ? "online" : "offline";
-  $("link-text").textContent = t(online ? "statusOnline" : "statusOffline");
-}
-
-// A stopped engine is started from here when tarjim registered the way to (shared.js wakeEngine);
-// the offline panel says so while it starts, and stays only if it could not.
-async function reachEngine() {
-  if (await api("/ping").then(() => true, () => false)) return true;
-  linkState(false);
-  show("offline");
-  $("offline-note").textContent = t("waking");
-  const woken = await wakeEngine();
-  $("offline-note").textContent = "";
-  return woken;
+// Where the window goes when it has nothing of its own to draw yet: a first use, a browser not
+// linked, or tarjim found stopped.
+async function firstView(known) {
+  if (!(await reachEngine())) return "offline";
+  linkState("online");
+  await claimPending();
+  const refused = await api("/jobs").then(() => "", (error) => error.kind);
+  if (refused === "token") return "pair";
+  if (refused && refused !== "slow") return "offline";
+  if (known.setUp) return "main";
+  const setup = await api("/setup", { limit: 1500 }).catch(() => null);
+  if (setup?.setup_done === "yes") await keepSetUp();
+  return !setup || setup.setup_done === "yes" ? "main" : "setup";
 }
 
 async function connect() {
-  clearInterval(state.poll);
-  if (!(await reachEngine())) return show("offline");
-  linkState(true);
-  await claimPending();
-  try {
-    await api("/jobs");
-  } catch (error) {
-    return error.kind === "token" ? showPair() : show("offline");
-  }
-  const setup = await api("/setup").catch(() => ({}));
-  if (setup.setup_done !== "yes") return show("setup");
-  await openMain();
+  state.stop();
+  const known = await recall();
+  const { token } = await settings();
+  if (known.setUp && token && $("view-offline").hidden) return openMain();
+  const words = known.jobs.some(underWay) ? "stillWorking" : "waitingReply";
+  const late = setTimeout(() => awaiting(words), SOON);
+  const view = await firstView(known);
+  clearTimeout(late);
+  awaiting("");
+  if (view === "main") return openMain();
+  return view === "pair" ? showPair() : show(view);
 }
 
-async function loadLanguages(target) {
+// The jobs could not be asked for: this browser is not linked any more, or tarjim stopped.
+async function lost(error) {
+  if (error.kind === "token") {
+    state.stop();
+    return (await claimPending()) === "paired" ? connect() : showPair();
+  }
+  if (error.kind !== "offline") return;
+  const reached = await reachEngine();
+  if (reached && !$("view-offline").hidden) return show("main");
+  if (reached) return;
+  state.stop();
+  show("offline");
+}
+
+function fillLanguages(languages, target) {
   const select = $("target");
-  const languages = await api("/languages");
-  state.languages = new Map(languages.map((l) => [l.code, l.native]));
-  select.replaceChildren(...languages.map((l) => new Option(l.native, l.code, false, l.code === target)));
+  const kept = select.value || target;
+  state.languages.clear();
+  languages.forEach((l) => state.languages.set(l.code, l.native));
+  select.replaceChildren(...languages.map((l) => new Option(l.native, l.code, false, l.code === kept)));
+  syncDialect();
+  refreshButton();
+}
+
+async function loadLanguages(known, target) {
+  const languages = await api("/languages").catch(() => null);
+  if (!languages || JSON.stringify(languages) === JSON.stringify(known)) return;
+  fillLanguages(languages, target);
+  await keepLanguages(languages);
 }
 
 function syncDialect() {
@@ -74,22 +100,29 @@ function syncDialect() {
   if (!arabic && $("voice").value === "fishvoice") $("voice").value = "clone";
 }
 
-const persist = () => remember({ ...choices(), voice: $("voice").value });
+const persist = () => $("target").value && remember({ ...choices(), voice: $("voice").value });
 
-async function openMain() {
-  show("main");
-  const saved = await settings();
-  await loadLanguages(saved.target);
+function fillChoices(saved) {
   document.querySelector(`input[name=dialect][value=${saved.dialect}]`).checked = true;
   const [output, dubVoice] = saved.mode.startsWith("dub-") ? ["dub", saved.mode.slice(4)] : [saved.mode, saved.voice];
   document.querySelector(`input[name=mode][value=${output}]`).checked = true;
   $("voice").value = dubVoice || "gemini";
-  await Promise.all([showLinkedVoices($("voice")), showEngine()]);
-  syncDialect();
   syncVoice();
+}
+
+// Drawn from what is already known; each answer from tarjim then takes its own place.
+async function openMain() {
+  state.stop();
+  const [known, saved] = [await recall(), await settings()];
+  show("main");
+  fillChoices(saved);
+  fillLanguages(known.languages, saved.target);
+  state.stop = watchJobs(state.languages, known.jobs, lost);
+  loadLanguages(known.languages, saved.target);
   state.url = await describeSource(pageMode);
   refreshButton();
-  state.poll = watchJobs(state.languages);
+  await Promise.all([showLinkedVoices($("voice")), showEngine()]);
+  syncDialect();
 }
 
 function choices() {
@@ -105,6 +138,7 @@ function syncVoice() {
 }
 
 function sourceReady() {
+  if (!$("target").value) return false;
   if (pageMode && state.file) return true;
   return !qualityBlocked() && (pageMode ? downloadable($("link").value.trim()) : Boolean(state.url));
 }
@@ -129,7 +163,7 @@ async function submit(event) {
     await send(options);
     $("notice").textContent = t("started");
     await clearPending();
-    clearSource();
+    if (pageMode) clearFile(state);
   } catch (error) {
     if (error.kind === "token") return showPair();
     if (error.kind === "offline") return connect();
@@ -139,43 +173,6 @@ async function submit(event) {
     $("upload").hidden = true;
     refreshButton();
   }
-}
-
-function clearSource() {
-  if (!pageMode) return;
-  state.file = null;
-  $("file").value = "";
-  $("link").value = "";
-  forgetQuality();
-  $("drop-file").hidden = true;
-}
-
-function takeFile(file) {
-  if (!isMedia(file) || tooBig(file)) {
-    $("notice").textContent = t(isMedia(file) ? "sendTooBig" : "badFile");
-    return;
-  }
-  state.file = file;
-  $("notice").textContent = "";
-  $("drop-file").hidden = false;
-  $("drop-file").textContent = file.name;
-  refreshButton();
-}
-
-function wireDrop() {
-  const zone = $("drop-zone");
-  $("file").addEventListener("change", () => takeFile($("file").files[0]));
-  zone.addEventListener("dragover", (event) => { event.preventDefault(); zone.classList.add("over"); });
-  zone.addEventListener("dragleave", () => zone.classList.remove("over"));
-  zone.addEventListener("drop", (event) => {
-    event.preventDefault();
-    zone.classList.remove("over");
-    takeFile(event.dataTransfer.files[0]);
-  });
-  $("link").addEventListener("input", () => {
-    heardLink($("link").value.trim());
-    refreshButton();
-  });
 }
 
 function wire() {
@@ -188,11 +185,13 @@ function wire() {
     chrome.tabs.create({ url: chrome.runtime.getURL("app.html?page=1") });
     window.close();
   });
-  wirePanels({ ready: openMain, back: connect, leave: () => clearInterval(state.poll) });
-  wireDrop();
+  wirePanels({ ready: openMain, back: connect, leave: () => state.stop() });
+  wireFile(state, refreshButton);
 }
 
-await loadWords();
+// The kept words draw the window at once; a language changed since is taken when tarjim tells it.
+if (await loadKeptWords()) loadWords().then((changed) => changed && applyText());
+else await loadWords();
 applyText();
 wire();
 if (params.get("view") === "settings") openSettings();

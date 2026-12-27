@@ -93,6 +93,7 @@ def perform(task: Task, downloads: Path, ahead: Ahead | None = None) -> None:
     task.undo.extend(undo_for(job))
 
     def report(stage: str) -> None:
+        task.moved = (0, 0)  # each step counts its own (2026-12-27)
         task.stage = stage
         task.checkpoint()
 

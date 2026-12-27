@@ -1,4 +1,5 @@
 import { buildMenus, isMode, OTHER, refreshMenus } from "./menus.js";
+import { keepJobs } from "./known.js";
 import { claimPending, sendWaitingJob, shareChoices } from "./pairing.js";
 import { clickedPost, downloadable } from "./posts.js";
 import { ApiError, api, errorLabel, loadWords, remember, t } from "./shared.js";
@@ -115,10 +116,11 @@ async function refresh() {
   let jobs;
   try {
     jobs = await api("/jobs");
-  } catch {
-    chrome.action.setBadgeText({ text: "" });
+  } catch (error) {
+    if (error.kind !== "slow") chrome.action.setBadgeText({ text: "" });
     return;
   }
+  await keepJobs(jobs);
   const active = jobs.filter((job) => !job.finished).length;
   chrome.action.setBadgeBackgroundColor({ color: "#e8c547" });
   chrome.action.setBadgeText({ text: active ? String(active) : "" });

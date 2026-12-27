@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from tarjim.config import setting
+from tarjim.meanwhile import HALT, ran
 
 SCENE_THRESHOLD = 0.25
 MIN_CUT_SPACING = 0.2
@@ -53,6 +54,8 @@ def tool(name: str) -> str:
 
 
 def run(args: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
+    if (over := HALT.get()) is not None:  # beside another step, and stopped with it
+        return ran(args, cwd, RUN_SECONDS, over)
     try:
         return subprocess.run(args, capture_output=True, text=True, encoding="utf-8",
                               errors="replace", check=False, cwd=cwd, timeout=RUN_SECONDS)

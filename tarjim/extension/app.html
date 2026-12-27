@@ -25,7 +25,12 @@
   </header>
 
   <main>
+    <p class="refreshing" id="refreshing" role="status" aria-live="polite" hidden></p>
     <section class="view" id="view-main" hidden>
+      <section class="running" id="running" aria-labelledby="running-title" hidden>
+        <h2 class="section-title" id="running-title" data-i18n="runningNow"></h2>
+        <ul class="jobs" id="running-jobs"></ul>
+      </section>
       <form id="order" novalidate>
         <div class="source" id="source-tab">
           <p class="eyebrow" data-i18n="sourceTab"></p>
@@ -131,7 +136,7 @@
         </div>
       </section>
 
-      <section class="recent" aria-labelledby="recent-title">
+      <section class="recent" id="recent" aria-labelledby="recent-title">
         <h2 class="section-title" id="recent-title" tabindex="-1" data-i18n="recent"></h2>
         <p class="empty" id="empty" data-i18n="empty" hidden></p>
         <ul class="jobs" id="jobs"></ul>

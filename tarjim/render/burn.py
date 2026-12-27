@@ -21,8 +21,10 @@ from pathlib import Path
 
 from tarjim.media import picture, run, source, tool, video_kbps
 from tarjim.prefs.active import active
+from tarjim.render.burned import followed, told
 from tarjim.render.encoders import for_quality
 from tarjim.render.mark import LOGO, Mark, overlay, with_mark
+from tarjim.render.parts import Burning, in_parts
 from tarjim.render.sharp import Enlarged, drawn_size, enlarged, grown, scale_filter
 from tarjim.whole import whole
 
@@ -58,8 +60,9 @@ def burn(video: Path, subtitles: str, target: Path, mark: Mark | None = None) ->
         return encode(video.resolve(), target.resolve(), Path(folder), mark)
 
 
-def drawing(mark: Mark | None, by: Enlarged | None = None) -> list[str]:
-    draw = f"{scale_filter(by)}ass={PLAIN}"
+def drawing(mark: Mark | None, by: Enlarged | None = None,
+            around: tuple[str, str] = ("", "")) -> list[str]:
+    draw = f"{scale_filter(by)}{around[0]}ass={PLAIN}{around[1]}"
     if mark is None:
         return ["-vf", f"{draw}{PLAYABLE}"]
     return [*picture(LOGO), "-filter_complex", f"[0:v]{draw}[subtitled];"
@@ -124,21 +127,33 @@ def allowed(rate: float, floor: int, quality: str) -> int:
 def encode(video: Path, target: Path, folder: Path, mark: Mark | None) -> Path:
     chosen = active().output  # the job's own (2026-11-09)
     by = enlargement(folder, chosen.enlarge)
-    base = [tool("ffmpeg"), "-y", "-hide_banner", "-loglevel", "error", *source(video),
-            *drawing(mark, by), *sound(sound_codecs(video)), "-movflags", "+faststart"]
+    codecs = sound_codecs(video)
+    burning = Burning(video, folder, lambda *around: drawing(mark, by, around), sound(codecs),
+                      len(codecs))
     rate = allowed(ceiling_kbps(video) * (by.factor if by else 1.0), letters_floor(folder, by),
                    chosen.quality)
-    with whole(target) as part:
-        first_that_works(base, (rate, chosen.quality), part, folder)
+    with whole(target) as part, followed(video, folder):
+        first_that_works(burning, (rate, chosen.quality), part)
     return target
 
 
-def first_that_works(base: list[str], aim: tuple[int, str], part: Path, folder: Path) -> None:
+def in_one_go(burning: Burning, encoder: list[str], part: Path) -> str | None:
+    """What went wrong, or None."""
+    result = run([tool("ffmpeg"), "-y", "-hide_banner", "-loglevel", "error", *told(),
+                  *source(burning.video), *burning.drawing("", ""), *burning.sound, "-movflags",
+                  "+faststart", *encoder, str(part)], cwd=burning.folder)
+    good = result.returncode == 0 and part.exists() and part.stat().st_size > 0
+    return None if good else result.stderr.strip()[-200:]
+
+
+def first_that_works(burning: Burning, aim: tuple[int, str], part: Path) -> None:
     rate, quality = aim
     errors, limit = [], ceiling(rate)
     for encoder in for_quality(rate, quality):
-        result = run([*base, *encoder, *limit, str(part)], cwd=folder)
-        if result.returncode == 0 and part.exists() and part.stat().st_size > 0:
+        asked = [*encoder, *limit]
+        if "libx264" in encoder and in_parts(burning, asked, part):
             return
-        errors.append(result.stderr.strip()[-200:])
+        if (wrong := in_one_go(burning, asked, part)) is None:
+            return
+        errors.append(wrong)
     raise RuntimeError("burn failed: " + " | ".join(errors))

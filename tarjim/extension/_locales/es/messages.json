@@ -724,5 +724,14 @@
   },
   "xSigninStopped": {
     "message": "Listo. El complemento ya no puede leer tu sesión de X; el botón volverá a preguntar si la necesitas."
+  },
+  "runningNow": {
+    "message": "En curso"
+  },
+  "stillWorking": {
+    "message": "Sigue en marcha, actualizando el estado"
+  },
+  "waitingReply": {
+    "message": "Esperando la respuesta de tarjim"
   }
 }

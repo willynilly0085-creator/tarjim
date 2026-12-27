@@ -11,7 +11,7 @@ SPAN_FLOOR = 1e-6  # keeps a block of zero-length words from dividing by zero
 
 
 def best_split(block: list[Word], allowed: Sequence[int] | None = None) -> int:
-    """The index the block is cut before, among `allowed` (every gap when None)."""
+    """The index the block is cut before, among `allowed` (every gap when none is given)."""
     middle = (block[0].start + block[-1].end) / 2
     span = max(block[-1].end - block[0].start, SPAN_FLOOR)
 
@@ -22,4 +22,4 @@ def best_split(block: list[Word], allowed: Sequence[int] | None = None) -> int:
         off_center = abs((prev.end + word.start) / 2 - middle) / span
         return bonus + 2 * (word.start - prev.end) - off_center
 
-    return max(range(1, len(block)) if allowed is None else allowed, key=score)
+    return max(allowed or range(1, len(block)), key=score)

@@ -724,5 +724,14 @@
   },
   "xSigninStopped": {
     "message": "已停止。扩展再也无法读取你的 X 登录；需要时按钮会再次询问。"
+  },
+  "runningNow": {
+    "message": "正在进行"
+  },
+  "stillWorking": {
+    "message": "仍在进行，正在更新状态"
+  },
+  "waitingReply": {
+    "message": "正在等待 tarjim 响应"
   }
 }

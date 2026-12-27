@@ -23,6 +23,7 @@ from tarjim.asr.costs import SUNG, Calibration, Calibrations, Run, calibrated
 from tarjim.asr.ctc import FRAME
 from tarjim.asr.groups import sample
 from tarjim.asr.letters import Piece, fingerprint
+from tarjim.asr.numbers import aloud
 from tarjim.asr.reread import reread
 from tarjim.asr.speechmap import SpeechMap, build
 from tarjim.asr.unplaced import Lines, owners, settled
@@ -30,6 +31,7 @@ from tarjim.asr.vad import mute
 from tarjim.asr.weak import Weak
 from tarjim.listen.gemini_listen import Utterance
 from tarjim.models import Word
+from tarjim.scripts import joined
 
 if TYPE_CHECKING:
     from tarjim.asr.align import AlignEngine
@@ -100,7 +102,8 @@ def measured(engine: "AlignEngine", heard: Heard, turns: list[Utterance]) -> Cal
     del engine.evened[evened:]  # read only to measure: not told
     aligned = [w for w in words if w.source == "aligned"]
     found = [aligned[first:past] for first, past in run_spans(aligned)]
-    scores = [run_score(heard.raw, run, engine.tokens) for run in found]
+    tokens = aloud(engine.tokens, engine.language)
+    scores = [run_score(heard.raw, run, tokens) for run in found]
     costs = calibrated(heard.raw, [ran(engine, heard.raw, r) for r in found])
     made = Calibration(costs, clip_baseline([s for s in scores if s is not None]))
     told(len(found), made, None)
@@ -121,7 +124,7 @@ def ran(engine: "AlignEngine", raw: np.ndarray, run: list[Word]) -> Run:
     """A run's letters and frames, as agree.run_score reads them."""
     low = max(0, int((run[0].start - SLACK) / FRAME))
     high = min(len(raw), int((run[-1].end + SLACK) / FRAME) + 1)
-    return Run([t for w in run for t in engine.tokens(w.text)], low, high)
+    return Run(aloud(engine.tokens, engine.language)(joined([w.text for w in run])), low, high)
 
 
 def mended(engine: "AlignEngine", heard: Heard, words: list[Word]) -> list[Word]:
@@ -132,9 +135,10 @@ def mended(engine: "AlignEngine", heard: Heard, words: list[Word]) -> list[Word]
     words, left, over = list(words), set[int](), overlapping(heard.lines)
     heard = replace(heard, aside=frozenset(i for i, k in enumerate(owners(heard.lines))
                                            if k < len(over) and over[k]))
+    tokens = aloud(engine.tokens, engine.language)
     floor = engine.calibration.baseline if engine.calibration else 0.0
     for window in Weak(words, heard.lines, floor).windows(
-            lambda run: run_score(heard.raw, run, engine.tokens)):
+            lambda run: run_score(heard.raw, run, tokens)):
         left |= reread(engine, heard, words, window)
     outcome = settled(words, left, Lines(heard.lines, heard.speech))
     engine.dropped, engine.unplaced = outcome.dropped | outcome.unheard, outcome.regions

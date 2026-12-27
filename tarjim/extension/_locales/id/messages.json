@@ -724,5 +724,14 @@
   },
   "xSigninStopped": {
     "message": "Selesai. Add-on tidak bisa lagi membaca akun X kamu; tombolnya akan bertanya lagi kalau kamu perlu."
+  },
+  "runningNow": {
+    "message": "Sedang berjalan"
+  },
+  "stillWorking": {
+    "message": "Masih berjalan, memperbarui status"
+  },
+  "waitingReply": {
+    "message": "Menunggu jawaban tarjim"
   }
 }

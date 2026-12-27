@@ -52,3 +52,11 @@ def test_lines_far_apart_are_aligned_each_on_its_own(
     words = Timer(np.zeros(300 * 100), 100, "English", []).part(lines)
     assert len(recorder.sounds) == searches
     assert [w.text for w in words][:2] == ["For", "Jim."] and words[1].end < 131.0
+
+
+def test_a_line_with_more_words_than_its_time_can_hold_is_not_heard() -> None:
+    from tarjim.listen.repair import sayable
+
+    invented = Utterance(3429.25, 3431.41, "S1", " ".join(["word"] * 23))
+    assert not sayable(invented)
+    assert sayable(Utterance(3425.0, 3431.0, "S1", " ".join(["word"] * 15)))

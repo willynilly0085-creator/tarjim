@@ -14,6 +14,7 @@ from tarjim.listen.gemini_listen import Utterance
 from tarjim.listen.merge import Fill, Span
 from tarjim.listen.novel import said_before
 from tarjim.listen.repair import overlaps, repeats
+from tarjim.listen.sayable import sayable
 
 
 def still_open(gap: Span, lines: list[Utterance]) -> bool:
@@ -25,6 +26,8 @@ def still_open(gap: Span, lines: list[Utterance]) -> bool:
 
 
 def needed(fill: Fill, lines: list[Utterance]) -> bool:
+    if not sayable(fill.line):  # kept before 2026-12-27
+        return False
     if fill.gap is None:
         return not said_before(fill.line, lines)
     return (still_open(fill.gap, lines) and not overlaps(fill.line, lines)

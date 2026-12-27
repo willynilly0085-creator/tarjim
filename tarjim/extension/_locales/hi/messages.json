@@ -724,5 +724,14 @@
   },
   "xSigninStopped": {
     "message": "बंद हो गया। ऐड-ऑन अब आपका X साइन-इन नहीं पढ़ सकता; ज़रूरत हो तो बटन फिर पूछेगा।"
+  },
+  "runningNow": {
+    "message": "अभी चल रहा है"
+  },
+  "stillWorking": {
+    "message": "काम जारी है, स्थिति अपडेट हो रही है"
+  },
+  "waitingReply": {
+    "message": "tarjim के जवाब का इंतज़ार है"
   }
 }

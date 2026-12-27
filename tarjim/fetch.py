@@ -21,12 +21,22 @@ LARGEST = 8 * 1024 ** 3
 LISTS = ("playlist", "multi_video")
 A_LIST = "download refused: this link is a list of videos; send the link of one video"
 TOO_BIG = "the download passed 8 GB and was stopped"
+# Pieces of one stream fetched at a time. X serves a film's sound in thousands of three seconds
+# each: measured 2026-12-27, one by one 10 MB in 25 s, eight together 81 MB in the same time.
+TOGETHER = 8
 # Held while yt-dlp downloads, and while a newer yt-dlp replaces it (tarjim/downloader.py).
 IN_USE = threading.Lock()
 
 
 def is_url(text: str) -> bool:
     return text.strip().lower().startswith(("http://", "https://"))
+
+
+def as_job(hook: Callable[[dict[str, Any]], None]) -> Callable[[dict[str, Any]], None]:
+    """Pieces fetched together are told of from threads of the downloader's own: the job's count,
+    pause and cancel reach them only with its context."""
+    job = copy_context()
+    return lambda state: job.copy().run(hook, state)
 
 
 def told(state: dict[str, Any]) -> None:
@@ -73,7 +83,8 @@ def options(folder: Path, choice: Any = qualities.FALLBACK) -> dict[str, Any]:
     budget = Budget()
     return {**asking(), "format": choice, "outtmpl": str(folder / NAME),
             "merge_output_format": "mp4", "ffmpeg_location": tool("ffmpeg"),
-            "progress_hooks": [budget, told], "max_filesize": LARGEST,
+            "progress_hooks": [budget, as_job(told)], "max_filesize": LARGEST,
+            "concurrent_fragment_downloads": TOGETHER,
             "external_downloader_args": {"ffmpeg_o": budget.ffmpeg}}
 
 

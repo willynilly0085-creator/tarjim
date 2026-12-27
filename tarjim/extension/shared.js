@@ -28,8 +28,22 @@ export const uiDirection = () => (RTL.has(uiLanguage()) ? "rtl" : "ltr");
 
 async function askLanguage() {
   const { server } = await settings();
-  const reply = await fetch(`${server.replace(/\/+$/, "")}/ui-language`).catch(() => null);
-  return reply?.ok ? (await reply.json()).language : "";
+  const signal = AbortSignal.timeout(2000);
+  const reply = await fetch(`${server.replace(/\/+$/, "")}/ui-language`, { signal }).catch(() => null);
+  return reply?.ok ? (await reply.json().catch(() => ({}))).language || "" : "";
+}
+
+// The words last used, at once and without asking tarjim; false before there are any.
+export async function loadKeptWords() {
+  const { uiLanguage: stored } = await chrome.storage.local.get("uiLanguage");
+  if (!LOCALES.has(stored)) return false;
+  await useWords(stored);
+  return true;
+}
+
+async function useWords(language) {
+  words = await (await fetch(chrome.runtime.getURL(`_locales/${language}/messages.json`))).json();
+  chosen = language;
 }
 
 export async function loadWords() {
@@ -37,8 +51,7 @@ export async function loadWords() {
   const language = (await askLanguage()) || stored;
   if (!LOCALES.has(language)) return false;
   const changed = language !== chosen;
-  words = await (await fetch(chrome.runtime.getURL(`_locales/${language}/messages.json`))).json();
-  chosen = language;
+  await useWords(language);
   if (language !== stored) await chrome.storage.local.set({ uiLanguage: language });
   return changed;
 }
@@ -66,15 +79,22 @@ export async function remember(values) {
   if (Object.keys(shared).length && (await settings()).token) post("/browser", shared).catch(() => null);
 }
 
-export async function api(path, init = {}) {
+// "slow": tarjim is there and did not answer in time; "offline": it could not be reached.
+const failed = (error) => new ApiError(/Timeout|Abort/.test(error?.name) ? "slow" : "offline");
+const QUIET = 30000;
+
+// Every question has a time limit, or a busy tarjim leaves the window waiting for good; what is
+// sent to be done (a POST) may take as long as it takes.
+export async function api(path, { limit = QUIET, ...init } = {}) {
   const { server, token } = await settings();
   let response;
   try {
     response = await fetch(server.replace(/\/+$/, "") + path, {
       ...init, headers: { "X-Tarjim-Token": token, ...(init.headers || {}) },
+      ...(init.method ? {} : { signal: AbortSignal.timeout(limit) }),
     });
-  } catch {
-    throw new ApiError("offline");
+  } catch (error) {
+    throw failed(error);
   }
   if (response.status === 403) throw new ApiError("token", 403);
   if (!response.ok) {
@@ -82,7 +102,7 @@ export async function api(path, init = {}) {
     error.body = await response.json().catch(() => ({}));
     throw error;
   }
-  return response.json();
+  return response.json().catch((error) => { throw failed(error); });
 }
 
 export const post = (path, body) => api(path, {

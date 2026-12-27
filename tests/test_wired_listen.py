@@ -146,7 +146,7 @@ def aligned(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, chosen: Prefs) -> l
     monkeypatch.setattr(whose, "by_voice", voices)
     monkeypatch.setattr(settle, "settled", lambda *_a: done)
     monkeypatch.setattr(check, "regions_in", lambda _wav: [])
-    monkeypatch.setattr(opinion, "sounded", lambda found, _wav: found)
+    monkeypatch.setattr(opinion, "sounded", lambda found, *_: found)
     # no aligner is loaded for the speech map: a computer without its model (GitHub's) is
     # where this test first ran, 2026-11-14
     monkeypatch.setattr(clipmap, "letters_of", lambda _wav: None)

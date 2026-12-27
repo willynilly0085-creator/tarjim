@@ -724,5 +724,14 @@
   },
   "xSigninStopped": {
     "message": "Stopped. The add-on can no longer read your X sign-in; the button asks again if you need it."
+  },
+  "runningNow": {
+    "message": "Running now"
+  },
+  "stillWorking": {
+    "message": "Still working, updating the status"
+  },
+  "waitingReply": {
+    "message": "Waiting for tarjim to answer"
   }
 }

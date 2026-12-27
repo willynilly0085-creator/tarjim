@@ -7,9 +7,10 @@ import numpy as np
 from tarjim import guards
 from tarjim.asr.costs import Calibration, Calibrations, Costs
 from tarjim.asr.ctc import FRAME, Emitter, Span, token_spans
+from tarjim.asr.gathered import gathered
 from tarjim.asr.groups import WINDOW_MARGIN, chunks, densest, quietest, tell_evened, windows
 from tarjim.asr.letters import Piece
-from tarjim.asr.numbers import said
+from tarjim.asr.numbers import heard_as
 from tarjim.asr.speechmap import HARD, SOFT, SpeechMap
 from tarjim.asr.spread import (
     GAP_FALLBACK,
@@ -113,7 +114,7 @@ class AlignEngine:
         if self.costs is not None:  # the tolerant mode, the clip's prices measured
             words = mended(self, heard, words)
         tell_evened(self.evened, wav.start if isinstance(wav, Piece) else 0.0)
-        return words
+        return gathered(words)
 
     def tokens(self, text: str) -> list[int]:
         vocab = self.emitter.vocab
@@ -155,10 +156,8 @@ class AlignEngine:
         still cannot be, or text with no letters at all, is spread evenly (2026-11-08)."""
         low = max(0, int((group[0].start - reach.pad) / FRAME))
         high = min(len(logp), int((max(u.end for u in group) + reach.pad) / FRAME))
-        slots = [Slot(tok, u.speaker, i) for i, u in enumerate(group)
-                 for tok in split_words(u.text)]
-        for slot, sound in zip(slots, said([s.text for s in slots], self.language), strict=True):
-            slot.said = sound
+        slots = [Slot(tok, u.speaker, i, said=sound) for i, u in enumerate(group)
+                 for tok, sound in heard_as(u.text, self.language)]
         if self.time_slots(logp[low:high], slots, Search(group, low, reach.margin)):
             fill_gaps(slots)
             return [Word(s.text, s.start, s.end, s.speaker, score=s.score,

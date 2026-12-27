@@ -21,7 +21,8 @@ function markKeyed(select, view) {
 
 // Voices from a service the person linked on tarjim's page appear once its key is saved.
 export async function showLinkedVoices(select) {
-  const view = await api("/voices").catch(() => ({}));
+  const view = await api("/voices").catch(() => null);
+  if (!view) return;
   select.querySelectorAll("[data-linked]").forEach((option) => {
     option.hidden = !view[option.dataset.linked]?.has_key;
   });

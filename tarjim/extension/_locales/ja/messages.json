@@ -724,5 +724,14 @@
   },
   "xSigninStopped": {
     "message": "停止しました。アドオンは X のログインを読めなくなりました。必要になればボタンがもう一度尋ねます。"
+  },
+  "runningNow": {
+    "message": "実行中"
+  },
+  "stillWorking": {
+    "message": "処理は続いています。状態を更新中"
+  },
+  "waitingReply": {
+    "message": "tarjim の応答を待っています"
   }
 }

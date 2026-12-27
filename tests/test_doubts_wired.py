@@ -50,7 +50,7 @@ def test_the_timing_step_writes_who_wrote_each_word(tmp_path: Path,
     monkeypatch.setattr(check, "regions_in", lambda _wav: [])
     monkeypatch.setattr(clipmap, "letters_of", lambda _wav: None)
     monkeypatch.setattr(hearing, "second_opinion", lambda *_args: [])
-    monkeypatch.setattr(timing, "final_scores", lambda _wav, words: words)
+    monkeypatch.setattr(timing, "final_scores", lambda _wav, words, *_: words)
     heard = Heard("English", [HEARD], [[HEARD], [MISHEARD], [MISHEARD]], provider="gemini")
     with using(resolve({"listen.voice_check": False}, {}, "ar")):
         transcript, _whole = hearing.listen_and_align(Job(tmp_path / "v.mp4"), audio, heard,

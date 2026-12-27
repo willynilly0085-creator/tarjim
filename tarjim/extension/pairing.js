@@ -20,7 +20,7 @@ export async function askToPair() {
 export async function claimPending() {
   const { pairId } = await chrome.storage.local.get("pairId");
   if (!pairId) return "none";
-  const reply = await fetch(`${await serverBase()}/pair/${pairId}`).catch(() => null);
+  const reply = await fetch(`${await serverBase()}/pair/${pairId}`, { signal: AbortSignal.timeout(5000) }).catch(() => null);
   if (!reply) return "unreachable";
   if (!reply.ok) return "waiting";
   const state = await reply.json();
