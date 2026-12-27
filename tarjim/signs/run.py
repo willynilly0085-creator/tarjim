@@ -22,7 +22,7 @@ from tarjim.signs.draw import with_signs
 from tarjim.signs.find import Sign, written
 from tarjim.signs.place import drawn_already, placed, room_of
 from tarjim.signs.say import translated
-from tarjim.signs.tiles import shots
+from tarjim.signs.tiles import sheets_of
 from tarjim.signs.when import Box, boxes, timed
 from tarjim.translate.prompt import Brief
 
@@ -74,7 +74,7 @@ def signs_of(job: Job, info: media.VideoInfo, cues: Sequence[Cue], brief: Brief)
     client = reader()
     if client is None:
         return []
-    found = translated(written(shots(job.video, (info.width, info.height)), client),
+    found = translated(written(sheets_of(job.video, (info.width, info.height)), client),
                        cues, brief, client)
     with ThreadPoolExecutor(AT_ONCE) as pool:
         going = [pool.submit(copy_context().run, looked_at, job.video, one, client)

@@ -48,8 +48,8 @@ def job_with(tmp_path: Path, **look: Any) -> Job:
                prefs=replace(prefs, look=replace(prefs.look, **look)))
 
 
-def shot(at: float) -> tiles.Shot:
-    return tiles.Shot(at, at + 2, np.zeros((36, 64), np.uint8))
+def one_sheet(*times: float) -> tiles.Sheet:
+    return tiles.Sheet([(at, at + 2) for at in times], b"")
 
 
 def test_it_is_off_until_asked_for_and_never_on_a_short_clip(tmp_path: Path) -> None:
@@ -63,12 +63,11 @@ def test_it_is_off_until_asked_for_and_never_on_a_short_clip(tmp_path: Path) -> 
 
 def test_one_sign_over_several_frames_is_one_and_what_is_not_needed_is_left(
         monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(find, "sheet", lambda _pictures: b"")
     rows = [{"frame": 1, "text": "THE NINTH", "what": "title", "needed": True},
             {"frame": 2, "text": "THE NINTH NIGHT", "what": "title", "needed": True},
             {"frame": 2, "text": "SHOP", "what": "sign", "needed": False},
             {"frame": 9, "text": "nowhere", "what": "", "needed": True}]
-    found = find.written([shot(4.0), shot(6.0)], Sees(rows))
+    found = find.written([one_sheet(4.0, 6.0)], Sees(rows))
     assert [(one.start, one.end, one.text) for one in found] == [(4.0, 8.0, "THE NINTH NIGHT")]
 
 
@@ -150,8 +149,7 @@ def test_two_at_once_do_not_cover_each_other(capsys: pytest.CaptureFixture[str])
 def test_nothing_that_goes_wrong_costs_the_job_its_subtitles(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     job = job_with(tmp_path, picture_text=True)
-    monkeypatch.setattr(run, "shots", lambda *_: [shot(4.0)])
-    monkeypatch.setattr(find, "sheet", lambda _pictures: b"")
+    monkeypatch.setattr(run, "sheets_of", lambda *_: [one_sheet(4.0)])
     monkeypatch.setattr(run, "reader", lambda: Sees(RuntimeError("busy")))
     assert run.beside(job, INFO, CUES, lambda: CUES) == (CUES, [])
     monkeypatch.setattr(run, "reader", lambda: None)  # a person who does not use Gemini
@@ -169,10 +167,18 @@ def test_a_face_that_could_not_be_looked_for_leaves_the_sign_out(
 def test_a_frame_that_shows_the_same_is_not_sent_again(monkeypatch: pytest.MonkeyPatch) -> None:
     dark, light = np.zeros((36, 64), np.uint8), np.full((36, 64), 200, np.uint8)
     monkeypatch.setattr(tiles, "taken", lambda *_: iter([dark, dark, light]))
-    assert [(one.at, one.until) for one in tiles.shots(Path("v"), (64, 36))] == [(0, 4), (4, 6)]
+    assert [one.spans for one in tiles.sheets_of(Path("v"), (64, 36))] == [[(0, 4), (4, 6)]]
+
+
+def test_a_long_film_is_held_as_sheets_not_as_pictures(monkeypatch: pytest.MonkeyPatch) -> None:
+    dark, light = np.zeros((36, 64), np.uint8), np.full((36, 64), 200, np.uint8)
+    monkeypatch.setattr(tiles, "taken", lambda *_: iter([dark, light] * 10))
+    sheets = tiles.sheets_of(Path("v"), (64, 36))
+    assert [len(one.spans) for one in sheets] == [9, 9, 2]
+    assert all(isinstance(one.picture, bytes) for one in sheets)
 
 
 def test_a_very_narrow_picture_is_made_no_larger_than_the_limit() -> None:
     assert tiles.rows_for((1920, 1080)) == 360
     assert tiles.rows_for((16, 16384)) == tiles.TALLEST
-    assert tiles.shots(Path("never-opened.mp4"), (16, 16384)) == []
+    assert tiles.sheets_of(Path("never-opened.mp4"), (16, 16384)) == []

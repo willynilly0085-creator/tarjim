@@ -6,7 +6,7 @@ from typing import Any
 
 from tarjim.job import checkpoint
 from tarjim.proof.sheets import FAILED
-from tarjim.signs.tiles import A_SHEET, Shot, sheet
+from tarjim.signs.tiles import Sheet
 from tarjim.translate.together import PARTS, each
 
 SCHEMA = {"type": "array", "items": {"type": "object", "properties": {
@@ -62,21 +62,19 @@ def joined(found: list[Sign]) -> list[Sign]:
     return whole
 
 
-def written(shots: list[Shot], client: Any) -> list[Sign]:
+def written(sheets: list[Sheet], client: Any) -> list[Sign]:
     found: list[Sign] = []
 
-    def one(some: list[Shot]) -> None:
+    def one(some: Sheet) -> None:
         checkpoint()
         try:
-            rows = client.ask(TASK.format(count=len(some)), sheet([s.picture for s in some]),
-                              SCHEMA)
-            found.extend(Sign(shot.at, shot.until, " ".join(str(row["text"]).split()),
+            rows = client.ask(TASK.format(count=len(some.spans)), some.picture, SCHEMA)
+            found.extend(Sign(*span, " ".join(str(row["text"]).split()),
                               str(row["what"])) for row in rows if row["needed"]
-                         and str(row["text"]).strip() and 0 < int(row["frame"]) <= len(some)
-                         for shot in [some[int(row["frame"]) - 1]])
+                         and str(row["text"]).strip() and 0 < int(row["frame"]) <= len(some.spans)
+                         for span in [some.spans[int(row["frame"]) - 1]])
         except FAILED as error:
-            print(f"signs: {len(some)} frames not looked at: {error}"[:300], flush=True)
+            print(f"signs: {len(some.spans)} frames not looked at: {error}"[:300], flush=True)
 
-    each([shots[n:n + A_SHEET] for n in range(0, len(shots), A_SHEET)], one, PARTS,
-         "text in the picture")
+    each(sheets, one, PARTS, "text in the picture")
     return joined(found)

@@ -27,6 +27,11 @@ class Shot(NamedTuple):
     picture: np.ndarray
 
 
+class Sheet(NamedTuple):
+    spans: list[tuple[float, float]]  # when each of its frames is up
+    picture: bytes
+
+
 def rows_for(shape: tuple[int, int]) -> int:
     width, height = shape
     return min(TALLEST, max(2, 2 * round(WIDE * height / width / 2)))
@@ -50,19 +55,28 @@ def taken(video: Path, rows: int) -> Iterator[np.ndarray]:
         child.wait()
 
 
-def shots(video: Path, shape: tuple[int, int]) -> list[Shot]:
-    """A frame every EVERY seconds, one that shows the same as the last left out. None of a
-    strip too narrow to be a video: every later frame of it would be as large (2026-12-28)."""
-    kept: list[Shot] = []
+def sheets_of(video: Path, shape: tuple[int, int]) -> list[Sheet]:
+    """A frame every EVERY seconds, one that shows the same as the last left out. Only the frames
+    of the sheet being filled are held as pictures: a long film's all at once were most of a
+    gigabyte. None of a strip too narrow to be a video (2026-12-28)."""
+    done: list[Sheet] = []
     if rows_for(shape) >= TALLEST:
-        return kept
+        return done
+    kept: list[Shot] = []
     for n, picture in enumerate(taken(video, rows_for(shape))):
         at = n * EVERY
         if kept and np.abs(picture.astype(np.int16) - kept[-1].picture).mean() < SAME:
             kept[-1] = kept[-1]._replace(until=at + EVERY)
-        else:
-            kept.append(Shot(at, at + EVERY, picture))
-    return kept
+            continue
+        if len(kept) == A_SHEET:
+            done.append(filled(kept))
+            kept = []
+        kept.append(Shot(at, at + EVERY, picture))
+    return [*done, filled(kept)] if kept else done
+
+
+def filled(kept: list[Shot]) -> Sheet:
+    return Sheet([(one.at, one.until) for one in kept], sheet([one.picture for one in kept]))
 
 
 def frame(video: Path, at: float) -> np.ndarray | None:
