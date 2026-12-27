@@ -29,6 +29,9 @@ FILLERS = frozenset({
     "えー", "あー", "うーん", "んー", "ん",  # Japanese
     "음", "흠",  # Korean
 })
+# What the second ask has the model write for a sound (prompt.EMPTY). An empty answer says nothing
+# of why it is empty, and the list above can never hold every cry (2026-12-27).
+SOUND = re.compile(r"\[\s*sound\s*\]", re.IGNORECASE)
 # Laughter of any length, drawn (haha, hehehe, хаха); one "ha" or "he" alone is not this.
 LAUGH = re.compile(r"(?:[hх][aeioаеио]){2,}[hх]?")
 
@@ -66,6 +69,30 @@ def speakers_of(cue: Cue) -> list[list[Word]]:
     return cue.parts if cue.is_dialogue else [cue.words]
 
 
+def parts_of(cue: Cue, text: str) -> list[str]:
+    """The answer speaker by speaker, or as one when it is not split as the line is."""
+    parts = [part.strip() for part in text.split(SEPARATOR)]
+    return parts if len(parts) == len(speakers_of(cue)) else [text.strip()]
+
+
+def without_sounds(cue: Cue, text: str) -> str | None:
+    """The answer with whoever only made a sound left out of the line; None when nobody said a
+    word. Until 2026-12-27 one speaker's cry left empty, as the prompt asks, threw away what the
+    other one said with it, and the whole line was shown in its own language."""
+    wanted, parts = speakers_of(cue), parts_of(cue, text)
+    if len(parts) != len(wanted):
+        bare = SOUND.sub("", text).strip()
+        return bare if has_letters(bare) or not SOUND.search(text) else None
+    pairs = [(part, words) for part, words in zip(parts, wanted, strict=True)
+             if not SOUND.fullmatch(part) and (part or not only_a_sound(join_words(words)))]
+    if not pairs:
+        return None
+    if len(pairs) < len(wanted):
+        cue.parts = [words for _part, words in pairs]
+        cue.words = [word for words in cue.parts for word in words]
+    return SOUND.sub("", f" {SEPARATOR} ".join(part for part, _words in pairs)).strip()
+
+
 def accepted(cue: Cue, text: str) -> str:
     """The answer for one slot, or "" when it fails. One sentence for an exchange is the model
     saying it is one person (prompt.GUESSED_SPEAKERS), so it is kept and the parts merged later
@@ -91,9 +118,14 @@ def one_speaker(cues: list[Cue]) -> None:
             cue.parts = [list(cue.words)]
 
 
-def as_said(cue: Cue) -> str:
-    """The last resort for a line no engine translated: the words as they were said."""
-    return f" {SEPARATOR} ".join(join_words(words) for words in speakers_of(cue))
+def as_said(cue: Cue, partly: str = "") -> str:
+    """The last resort for a line no engine translated: the words as they were said, beside the
+    speakers an engine did translate."""
+    wanted, parts = speakers_of(cue), parts_of(cue, partly)
+    if len(parts) != len(wanted):
+        parts = [""] * len(wanted)
+    return f" {SEPARATOR} ".join(part or join_words(words)
+                                 for part, words in zip(parts, wanted, strict=True))
 
 
 def context_for(whole: list[Cue], asked: list[Cue]) -> tuple[Cue, ...]:

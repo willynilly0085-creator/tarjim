@@ -27,6 +27,7 @@ class Rounds:
     def __init__(self, cues: list[Cue], audio: AudioSlice, brief: Brief) -> None:
         self.cues, self.audio, self.brief = cues, audio, brief
         self.sounds: set[int] = set()  # lines (by id) an engine answered empty as only a sound
+        self.partly: dict[int, str] = {}  # what an engine did translate of a line it left partly
         # the parts each line was asked in (prompt.format_item), before one_speaker merges the
         # parts of an exchange answered as one sentence
         self.parts = [len(cue.parts) for cue in cues]
@@ -72,6 +73,7 @@ class Rounds:
         except BAD_REPLY as error:
             translator.failures.append(error)
         self.sounds |= translator.sounds
+        self.partly = translator.partly | self.partly
         self.stopped = translator.failures
         said(provider, translator, wanted, self.chosen if whole is None else None)
         return translator.failures
@@ -85,7 +87,7 @@ class Rounds:
         still = {id(cue) for cue in self.pending()}
         for number, cue in enumerate(self.cues, start=1):
             if id(cue) in still:
-                cue.text = as_said(cue)
+                cue.text = as_said(cue, self.partly.get(id(cue), ""))
                 found.in_source.append(number)
             elif id(cue) in self.sounds and not cue.text.strip():
                 found.sounds.append(number)
