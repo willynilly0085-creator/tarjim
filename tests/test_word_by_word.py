@@ -2,8 +2,14 @@
 light sweeps the translation in reading order and moves only while the person speaks."""
 import re
 from dataclasses import replace
+from pathlib import Path
 
+import pytest
+
+from tarjim import pipeline
+from tarjim.job import Job
 from tarjim.lines import SEPARATOR
+from tarjim.media import VideoInfo
 from tarjim.models import Cue, Word
 from tarjim.prefs.active import active
 from tarjim.render import lit
@@ -72,3 +78,37 @@ def test_a_reply_that_waits_is_hidden_then_lit_after_the_first_line() -> None:
 def test_a_speakers_dash_is_not_a_word() -> None:
     [line] = lit.paced(["- نعم"], [(0.0, 1.0)], 0.0)
     assert line == "- {\\kt0\\k1}نعم"
+
+
+def test_from_ten_minutes_a_line_is_shown_whole_and_below_it_nothing_changes() -> None:
+    look = active().look
+    assert look.word_by_word and look.whole_line_minutes == 10
+    assert lit.suited(look, 599.9) is look
+    for seconds in (600.0, 6480.0):
+        assert lit.suited(look, seconds) == replace(
+            look, word_by_word=False, speaker_colours=False)
+
+
+def test_the_length_is_the_persons_to_choose_and_zero_leaves_every_video_lit() -> None:
+    look = active().look
+    assert not lit.suited(replace(look, whole_line_minutes=3), 180.0).word_by_word
+    assert lit.suited(replace(look, whole_line_minutes=0), 9999.0).word_by_word
+
+
+def test_words_turned_off_stay_off_in_a_short_video() -> None:
+    assert not lit.suited(replace(active().look, word_by_word=False), 30.0).word_by_word
+
+
+@pytest.mark.parametrize(("seconds", "lights"), [(590.0, True), (610.0, False)])
+def test_the_subtitle_file_of_a_job_goes_by_its_videos_length(
+        seconds: float, lights: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(pipeline, "placed", lambda _job, _cues, canvas, _length: canvas)
+    monkeypatch.setattr(pipeline, "moved", lambda _job, _cues, canvas, _mark: canvas)
+    drawn: list[str] = []
+    monkeypatch.setattr(pipeline, "burn", lambda _video, text, *_rest: drawn.append(text))
+    job = Job(tmp_path / "clip.mp4", burn=True)
+    cues = [Cue(0.0, 2.0, [Word("hello", 0.0, 1.9, "S1")], "مرحبا يا صديقي"),
+            Cue(2.0, 3.0, [Word("hi", 2.0, 2.5, "S2")], "أهلا")]
+    pipeline.write_picture(job, cues, VideoInfo(1280, 720, seconds), lambda _step: None)
+    assert ("\\kt" in drawn[0]) is lights
+    assert ("\\c&H66E0FF&" in drawn[0]) is lights  # the second speaker's own colour

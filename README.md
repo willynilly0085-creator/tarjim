@@ -288,6 +288,7 @@ None right now: no library tarjim installs has a published security issue that i
   listening provider you chose, and the text goes to the translation and voice providers you chose.
   When a video of 30 minutes or more already has subtitles drawn on it and Gemini hears or translates
   it, the strips of the picture that hold those subtitles go to Gemini too, to compare with them.
+  If you choose a second reviewer for long videos, the text of the video goes to that service as well.
   In local mode nothing leaves: this was measured by watching every connection during a full local
   job, dubbing included (zero external connections). Models load offline; the internet is used
   when you download a tool, and once on your first dub to fetch the small model (80 MB) that

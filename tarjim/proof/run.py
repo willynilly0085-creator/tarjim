@@ -1,5 +1,4 @@
 """The check of a long video's subtitles, between their translation and the writing of the files."""
-from functools import partial
 from typing import NamedTuple
 
 from tarjim import media
@@ -10,16 +9,14 @@ from tarjim.models import Cue
 from tarjim.prefs.active import active
 from tarjim.proof import mend, sheets, times, told, written
 from tarjim.proof.ask import Answers, Material
-from tarjim.proof.rounds import Asking
+from tarjim.proof.readers import UNBUILT, answers_for
 from tarjim.proof.sheets import Written
 from tarjim.proof.told import Checked, Doubt, doubt_of
-from tarjim.translate.gemini import BAD_REPLY
 from tarjim.translate.glossary import current
 from tarjim.translate.prompt import Brief
 from tarjim.translate.together import parts_at_once
 
 MINUTE = 60.0
-UNBUILT = (*BAD_REPLY, OSError, ImportError)
 
 
 Maker = tuple[list[Written], bool]
@@ -71,23 +68,6 @@ def maker_lines(film: Film, cues: list[Cue]) -> Maker:
     return lines, lost > 0
 
 
-def answers_for(cues: list[Cue], given: Material) -> Answers:
-    """By the engine that translates; the next of the chain when it cannot answer at all."""
-    from tarjim.engines.choice import asker, tried
-
-    found = Answers()
-    for provider in tried("translate", active().translate.local_backup):
-        try:
-            asking = Asking(cues, given, partial(asker, provider))
-        except UNBUILT as error:
-            found.failures.append(error)
-            continue
-        found = asking.run(parts_at_once(provider))
-        if found.seen:
-            break
-    return found
-
-
 def crowded(cue: Cue) -> bool:
     return bool(cue.words) and not plausible_line(cue.start, cue.end, cue.source)
 
@@ -98,7 +78,7 @@ def reasons(place: int, cue: Cue, seen: Seen) -> list[str]:
     # a line since moved to the maker's time for it was doubted for its old one
     why = [found.doubts[place]] if place in found.doubts and place not in seen.at.moved else []
     placed = place in seen.at.sure or place in seen.at.moved
-    judged = placed or (found.heard and place in found.seen)
+    judged = placed or place in found.listened
     if place in found.unsaid:
         why.append(say["unsaid"])
     if place in seen.at.late:

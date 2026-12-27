@@ -28,4 +28,8 @@ TRANSLATE: tuple[Spec, ...] = (
     # 2026-12-27): for a video this long and over; 0 turns it off.
     amount("translate.check_minutes", "افحص الترجمة كاملة لو المقطع أطول من (دقيقة)", 30,
            (0, 180, 5)),
+    # A second reader beside the engine that translates (proof/readers.py, the owner, 2026-12-27);
+    # the lines go to another service only when the person picks it.
+    pick("translate.checker", "مين يراجع المعنى مع المحرك اللي يترجم",
+         ("translator", "codex", "antigravity", "claude"), ADVANCED),
 )

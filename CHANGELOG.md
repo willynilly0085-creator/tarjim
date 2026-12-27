@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.47 (2026-12-27)
+
+- **In a video of 10 minutes or more, each subtitle line appears whole and in one colour.** Its words no
+  longer light up one by one, and speakers no longer have a colour each; when two speak in one subtitle,
+  the dash still tells them apart. Shorter videos are as they were. The length is a
+  setting ("Show whole lines, not lit word by word, from (minutes)"), and zero keeps the words lighting
+  up in every video. It holds wherever the video was sent from: the page, the add-on or the phone.
+- **A second reviewer for long videos.** When the whole translation is checked, a subscription you
+  choose (ChatGPT, Gemini or Claude) can now read every line at the same time as the engine that
+  translates, for its meaning, while the one that hears the sound checks the times. On 25 minutes of a
+  film the ChatGPT subscription's strongest model corrected 112 lines and Gemini alone 19. It is under
+  "Translation", off until you choose one, and the words of the video are sent to it.
+- **The check no longer waits minutes for one slow answer.** A part not answered in time is asked again.
+
 ## 1.1.46 (2026-12-27)
 
 - **A long video is checked before it is called done.** For a video of 30 minutes or more, every

@@ -1,7 +1,7 @@
 """The lines asked about, a few minutes in each request, and once more for those passed over."""
 from collections.abc import Callable
 from dataclasses import replace
-from typing import Any
+from typing import Any, NamedTuple
 
 from tarjim.job import checkpoint
 from tarjim.models import Cue
@@ -11,6 +11,15 @@ from tarjim.translate.together import each
 
 TURNS = 2
 LONGEST_MS = 80_000  # a part is answered in 10 to 40 s; two kept 240 s held up a film (2026-12-27)
+
+
+class Patience(NamedTuple):
+    """How long a part is waited for, and which failures end the asking."""
+    longest: int = LONGEST_MS  # milliseconds, for an engine asked over the network
+    final: tuple[type[Exception], ...] = FINAL
+
+
+USUAL = Patience()
 
 
 def consecutive(places: list[int], cues: list[Cue], most: int) -> list[range]:
@@ -28,17 +37,18 @@ def consecutive(places: list[int], cues: list[Cue], most: int) -> list[range]:
 
 
 class Asking:
-    def __init__(self, cues: list[Cue], given: Material, make: Callable[[], Any]) -> None:
-        self.cues, self.given, self.make = cues, given, make
+    def __init__(self, cues: list[Cue], given: Material, make: Callable[[], Any],
+                 patience: Patience = USUAL) -> None:
+        self.cues, self.given, self.make, self.patience = cues, given, make, patience
         first = make()
         self.most = int(getattr(first, "most_cues", 0) or 0)
-        self.found = Answers(heard=bool(first.hears))
+        self.found = Answers()
 
     def one(self, numbers: range) -> None:
         checkpoint()
         client, given = self.make(), self.given
         if hasattr(client, "longest_ms"):
-            client.longest_ms = LONGEST_MS
+            client.longest_ms = self.patience.longest
         start = max(0.0, self.cues[numbers[0]].start - PAD)
         end = max(self.cues[place].end for place in numbers) + PAD
         near = [w for w in given.written if w.start < end and w.end > start]
@@ -46,7 +56,10 @@ class Asking:
         sound = given.audio(start, end) if client.hears else None
         answer = client.ask(prompt(numbers, self.cues, told, near), sound, SCHEMA)
         items = answer if isinstance(answer, list) else []
-        Part(numbers, near, start).take(items, self.found)
+        part = Part(numbers, near, start)
+        part.take(items, self.found)
+        if client.hears:
+            self.found.listened |= self.found.seen & set(numbers)
 
     def kept(self, numbers: range) -> None:
         """A part that fails leaves its lines unchecked; the others are still asked."""
@@ -59,7 +72,8 @@ class Asking:
     def run(self, at_once: int) -> Answers:
         for _turn in range(TURNS):
             left = [n for n in range(len(self.cues)) if n not in self.found.seen]
-            if not left or any(isinstance(error, FINAL) for error in self.found.failures):
+            over = any(isinstance(e, self.patience.final) for e in self.found.failures)
+            if not left or over:
                 break
             each(consecutive(left, self.cues, self.most), self.kept, at_once, "check")
         return self.found
