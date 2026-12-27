@@ -514,6 +514,7 @@
   "note_check_doubt": "Linhas em que a verificação tem dúvida ({n}): em {at}. Todas, com o motivo, estão no arquivo check.txt ao lado do vídeo",
   "note_check_unseen": "Linhas a que a verificação não chegou ({n}): em {at}",
   "note_check_unread": "O vídeo tem legendas do autor que não foram todas lidas, então a comparação está incompleta",
+  "note_check_no_maker": "Não foram encontradas legendas do autor no vídeo, então a verificação se baseou só no som",
   "prefsTitle": "Settings",
   "tab_look": "Subtitle look",
   "tab_timing": "Timing and reading",

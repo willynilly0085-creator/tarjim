@@ -25,8 +25,9 @@ TRANSLATE: tuple[Spec, ...] = (
     # person asks for it (the owner, 2026-11-12: no shortening), and never with a full translation.
     on_off("translate.shorten", "اختصر السطر لو كان أطول من وقته", False, ADVANCED),
     # The whole translation checked before the job says it is done (proof/, the owner,
-    # 2026-12-27): for a video this long and over; 0 turns it off.
-    amount("translate.check_minutes", "افحص الترجمة كاملة لو المقطع أطول من (دقيقة)", 30,
+    # 2026-12-27): for a video this long and over; 0 turns it off. 30 for its first hours, then 5:
+    # a clip of nine minutes had come out with missing lines that the check finds.
+    amount("translate.check_minutes", "افحص الترجمة كاملة لو المقطع أطول من (دقيقة)", 5,
            (0, 180, 5)),
     # A second reader beside the engine that translates (proof/readers.py, the owner, 2026-12-27);
     # the lines go to another service only when the person picks it.

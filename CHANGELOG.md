@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.48 (2026-12-28)
+
+- **The check of a whole translation now starts from 5 minutes, not 30.** Shorter videos stay as fast
+  as they were. The length is still a setting ("Check the whole translation when the video is longer
+  than (minutes)").
+- **Shouts, names and doubtful lines are heard a second time, each on its own**, and so are the
+  silences between the lines, where a name called out was often missed. Where the two hearings differ
+  the line is heard once more, and if it stays unclear it is listed with its time. This needs Gemini
+  as the engine that hears.
+- **One list of characters for the whole video.** Every line is read against it: the same name written
+  the same way each time, and who is speaking to whom.
+- **The maker's own subtitles are found even when they are short, coloured, or on screen only now and
+  then.** They are a help to compare with: what is said, the names and the times come from the sound.
+  When the video has none, or they could not all be read, the finished video says so.
+
 ## 1.1.47 (2026-12-27)
 
 - **In a video of 10 minutes or more, each subtitle line appears whole and in one colour.** Its words no

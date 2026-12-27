@@ -122,7 +122,8 @@ def test_the_summary_is_written_after_the_translation_while_the_results_are(
     steps: list[str] = []
     made = cues("مرحبا")
     monkeypatch.setattr(pipeline.media, "check_readable", lambda _video: None)
-    monkeypatch.setattr(pipeline, "transcript_for", lambda _job, _r: SimpleNamespace(words=[]))
+    said = SimpleNamespace(words=[], language="en")
+    monkeypatch.setattr(pipeline, "transcript_for", lambda _job, _r: said)
     monkeypatch.setattr(pipeline, "build_cues", lambda *_a: made)
     picture = pipeline.media.VideoInfo(1280, 720, 9.0)
     monkeypatch.setattr(pipeline.media, "probe", lambda _video: picture)

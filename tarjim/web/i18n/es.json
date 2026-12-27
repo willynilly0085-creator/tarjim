@@ -514,6 +514,7 @@
   "note_check_doubt": "Líneas dudosas para la revisión ({n}): en {at}. Todas, con el motivo, están en el archivo check.txt junto al video",
   "note_check_unseen": "Líneas a las que la revisión no llegó ({n}): en {at}",
   "note_check_unread": "El video lleva subtítulos de su autor que no se leyeron todos, así que la comparación está incompleta",
+  "note_check_no_maker": "No se encontraron subtítulos del autor en el video, así que la revisión se basó solo en el sonido",
   "prefsTitle": "Settings",
   "tab_look": "Subtitle look",
   "tab_timing": "Timing and reading",

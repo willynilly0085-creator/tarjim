@@ -14,11 +14,10 @@ from tarjim.meanwhile import meanwhile
 from tarjim.models import Cue
 from tarjim.prefs.active import active
 from tarjim.proof.ask import Answers, Material
+from tarjim.proof.film import UNBUILT
 from tarjim.proof.rounds import USUAL, Asking, Patience
-from tarjim.translate.gemini import BAD_REPLY
 from tarjim.translate.together import parts_at_once
 
-UNBUILT = (*BAD_REPLY, OSError, ImportError)
 TRANSLATOR = "translator"
 AT_ONCE = 12  # a subscription's requests: a film of 1:48 was read in 100 s
 WITH_ANOTHER = Patience(45_000)  # a part is heard in 10 to 40 s, and the other has the meaning
@@ -90,7 +89,8 @@ def joined(first: Answers, second: Answers, maker: bool) -> Answers:
     return Answers(first.seen | second.seen, texts, {**unsure, **first.doubts},
                    {**second.written, **first.written}, first.unsaid | second.unsaid,
                    [*first.missing, *more], [*second.failures, *first.failures],
-                   first.listened | second.listened)
+                   first.listened | second.listened, first.differs | second.differs,
+                   first.apart | second.apart)
 
 
 def answers_for(cues: list[Cue], given: Material) -> Answers:

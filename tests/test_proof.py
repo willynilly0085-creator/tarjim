@@ -11,9 +11,12 @@ from tarjim.job import Job
 from tarjim.languages import language
 from tarjim.models import Cue, Word
 from tarjim.prefs.active import plain
-from tarjim.proof import mend, run, times, told
+from tarjim.proof import film, mend, run, times, told
+from tarjim.proof.again import Again
 from tarjim.proof.ask import Answers, Material, Missing, prompt
-from tarjim.proof.rounds import LONGEST_MS, Asking, consecutive
+from tarjim.proof.film import Film
+from tarjim.proof.maker import Maker
+from tarjim.proof.rounds import LONGEST_MS, SMALL_MS, Asking, consecutive
 from tarjim.proof.sheets import Written
 from tarjim.translate.prompt import Brief
 
@@ -93,7 +96,9 @@ def test_only_neighbours_are_asked_about_together() -> None:
     assert consecutive([0, 1, 3, 4], cues, 0) == [range(0, 2), range(3, 5)]
 
 
-def test_a_line_off_the_makers_time_is_moved_there_with_its_words() -> None:
+def test_a_line_off_the_makers_time_is_moved_there_with_its_words(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(run, "said_there", lambda _ear, _cues, spans: set(spans))
     cues = [cue(1, 2), cue(20, 21), cue(30, 31)]
     done = settled(cues, [{"id": 1}, {"id": 2, "written": [1], "doubt": "متأخر"}, {"id": 3}],
                    material([Written(10, 11.5, "twenty")]))
@@ -168,16 +173,19 @@ def test_the_doubts_are_written_beside_the_video_and_an_old_list_goes(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     job = Job(tmp_path / "film.mp4", dialect="msa", out_dir=tmp_path)
     doubted = Answers(seen={0}, doubts={0: "غير واضح"}, listened={0})
-    monkeypatch.setattr(run, "answers_for", lambda *_: doubted)
-    run.proof(job, [cue(3723, 3724)], ([], True))
+    monkeypatch.setattr(run, "looked_at", lambda *_: doubted)
+    run.proof(Film(job, 4000), [cue(3723, 3724)], run.Known(Maker([], told.UNREAD), Again()))
     file = job.output(told.SUFFIX)
     text = file.read_text(encoding="utf-8-sig")
     assert "1:02:03" in text and "غير واضح" in text
     kinds = {n["kind"]: n for n in findings().notes([cue(3723, 3724)], [])}
     assert kinds["check_doubt"]["at"] == [3723] and kinds["check_unread"]["count"] == 1
-    monkeypatch.setattr(run, "answers_for", lambda *_: Answers(seen={0}, listened={0}))
-    run.proof(job, [cue(3723, 3724)], ([], False))
+    assert "check_no_maker" not in kinds
+    monkeypatch.setattr(run, "looked_at", lambda *_: Answers(seen={0}, listened={0}))
+    run.proof(Film(job, 4000), [cue(3723, 3724)], run.Known(Maker([], told.NONE), Again()))
     assert not file.exists()
+    kinds = {n["kind"] for n in findings().notes([cue(3723, 3724)], [])}
+    assert "check_no_maker" in kinds and "check_unread" not in kinds
 
 
 def test_when_no_engine_answers_the_job_says_nobody_checked(
@@ -188,19 +196,20 @@ def test_when_no_engine_answers_the_job_says_nobody_checked(
     monkeypatch.setattr("tarjim.engines.choice.asker", gone)
     monkeypatch.setattr("tarjim.engines.choice.tried", lambda *_: ["gemini", "local"])
     cues = [cue(1, 2, text="كما هو")]
-    run.proof(Job(tmp_path / "film.mp4", out_dir=tmp_path), cues, ([], False))
+    film_ = Film(Job(tmp_path / "film.mp4", out_dir=tmp_path), 4000)
+    run.proof(film_, cues, run.Known(Maker([]), Again()))
     notes = {n["kind"]: n for n in findings().notes(cues, [])}
     assert notes["check_unseen"]["count"] == 1 and cues[0].text == "كما هو"
 
 
 @pytest.mark.parametrize(("minutes", "least", "checked"), [
-    (31, 30, True), (30, 30, True), (29, 30, False), (200, 0, False)])
+    (6, 5, True), (5, 5, True), (4, 5, False), (200, 0, False)])
 def test_only_a_long_video_is_checked(monkeypatch: pytest.MonkeyPatch, minutes: int, least: int,
                                       checked: bool) -> None:
     prefs = plain("ar")
     prefs = replace(prefs, translate=replace(prefs.translate, check_minutes=least))
-    monkeypatch.setattr(run.media, "probe", lambda _v: SimpleNamespace(duration=minutes * 60.0))
-    assert run.to_check(Job(Path("film.mp4"), prefs=prefs)) is checked
+    monkeypatch.setattr(film.media, "probe", lambda _v: SimpleNamespace(duration=minutes * 60.0))
+    assert film.to_check(Job(Path("film.mp4"), prefs=prefs)) is checked
 
 
 def test_a_missing_line_needs_free_time() -> None:
@@ -215,4 +224,4 @@ def test_one_slow_answer_does_not_hold_up_a_film() -> None:
 
     engine = Slow([{"id": 1}])
     Asking([cue(1, 2)], material(), lambda: engine).run(1)
-    assert engine.longest_ms == LONGEST_MS
+    assert engine.longest_ms == SMALL_MS < LONGEST_MS

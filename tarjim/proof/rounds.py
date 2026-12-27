@@ -5,12 +5,18 @@ from typing import Any, NamedTuple
 
 from tarjim.job import checkpoint
 from tarjim.models import Cue
-from tarjim.proof.ask import SCHEMA, Answers, Material, Part, prompt
+from tarjim.proof.ask import Answers, Material, Part, prompt
+from tarjim.proof.wording import SCHEMA
 from tarjim.translate.gemini import BAD_REPLY, FINAL, PAD, batches
 from tarjim.translate.together import each
 
 TURNS = 2
-LONGEST_MS = 80_000  # a part is answered in 10 to 40 s; two kept 240 s held up a film (2026-12-27)
+# Lines in one request, where several go at once: with two hearings and the characters to weigh, 58
+# lines took the strongest ChatGPT model over 75 s and Gemini over 44, past what either is waited
+# for (2026-12-27).
+A_PART = 25
+SMALL_MS = 30_000  # as many lines as A_PART are answered in 4 to 14 s, or not at all (2026-12-28)
+LONGEST_MS = 80_000  # a part of five minutes takes 10 to 40 s; two kept 240 s held up a film
 
 
 class Patience(NamedTuple):
@@ -43,12 +49,14 @@ class Asking:
         first = make()
         self.most = int(getattr(first, "most_cues", 0) or 0)
         self.found = Answers()
+        self.places = list(range(len(cues)) if given.only is None else sorted(given.only))
 
     def one(self, numbers: range) -> None:
         checkpoint()
         client, given = self.make(), self.given
         if hasattr(client, "longest_ms"):
-            client.longest_ms = self.patience.longest
+            most = SMALL_MS if len(numbers) <= A_PART else LONGEST_MS
+            client.longest_ms = min(self.patience.longest, most)
         start = max(0.0, self.cues[numbers[0]].start - PAD)
         end = max(self.cues[place].end for place in numbers) + PAD
         near = [w for w in given.written if w.start < end and w.end > start]
@@ -71,9 +79,10 @@ class Asking:
 
     def run(self, at_once: int) -> Answers:
         for _turn in range(TURNS):
-            left = [n for n in range(len(self.cues)) if n not in self.found.seen]
+            left = [n for n in self.places if n not in self.found.seen]
             over = any(isinstance(e, self.patience.final) for e in self.found.failures)
             if not left or over:
                 break
-            each(consecutive(left, self.cues, self.most), self.kept, at_once, "check")
+            most = min(self.most or A_PART, A_PART) if at_once > 1 else self.most
+            each(consecutive(left, self.cues, most), self.kept, at_once, "check")
         return self.found

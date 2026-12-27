@@ -514,6 +514,7 @@
   "note_check_doubt": "확인 후에도 의심되는 줄 ({n}): {at}. 이유와 함께 모두 동영상 옆 check.txt 파일에 있습니다",
   "note_check_unseen": "확인하지 못한 줄 ({n}): {at}",
   "note_check_unread": "동영상에 제작자의 자막이 있지만 모두 읽지 못해 비교가 완전하지 않습니다",
+  "note_check_no_maker": "동영상에서 제작자의 자막을 찾지 못해 소리만으로 확인했습니다",
   "prefsTitle": "Settings",
   "tab_look": "Subtitle look",
   "tab_timing": "Timing and reading",

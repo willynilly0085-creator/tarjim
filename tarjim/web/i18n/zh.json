@@ -514,6 +514,7 @@
   "note_check_doubt": "检查后仍有疑问的行（{n}）：{at}。全部连同原因写在视频旁的 check.txt 文件里",
   "note_check_unseen": "检查没有覆盖到的行（{n}）：{at}",
   "note_check_unread": "视频上有作者自己的字幕，但没有全部读出，因此对照不完整",
+  "note_check_no_maker": "视频上没有找到作者自己的字幕，因此只根据声音检查",
   "prefsTitle": "Settings",
   "tab_look": "Subtitle look",
   "tab_timing": "Timing and reading",

@@ -514,6 +514,7 @@
   "note_check_doubt": "Denetimin emin olamadığı satırlar ({n}): {at}. Hepsi, nedeniyle birlikte, videonun yanındaki check.txt dosyasında",
   "note_check_unseen": "Denetimin ulaşamadığı satırlar ({n}): {at}",
   "note_check_unread": "Videoda sahibinin yazdığı altyazıların hepsi okunamadı, bu yüzden karşılaştırma eksik",
+  "note_check_no_maker": "Videoda sahibinin yazdığı altyazı bulunamadı, bu yüzden kontrol yalnızca sese dayandı",
   "prefsTitle": "Settings",
   "tab_look": "Subtitle look",
   "tab_timing": "Timing and reading",

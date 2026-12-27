@@ -55,12 +55,13 @@ def fill(missing: list[Missing], cues: list[Cue],
     return len(missing) - len(unsure), unsure
 
 
-def made_up(cues: list[Cue], found: Answers, written: list[Written]) -> set[int]:
-    """The lines nobody says: the engine heard none of their words, and the maker, who wrote
-    down what is said, has nothing at their time. With no such witness a line is only doubted."""
-    if not written:
-        return set()
+def made_up(cues: list[Cue], found: Answers, written: list[Written],
+            again: dict[int, str]) -> set[int]:
+    """The lines nobody says: the engine heard none of their words, and a second witness has
+    nothing at their time either: the maker, who wrote down what is said, or the line's second
+    hearing. With no such witness a line is only doubted."""
     return {place for place in found.unsaid if place not in found.written
+            and (written or again.get(place) == "")
             and not any(w.start < cues[place].end and w.end > cues[place].start for w in written)}
 
 
