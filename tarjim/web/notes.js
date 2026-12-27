@@ -8,7 +8,9 @@ const isolate = (text) => `⁦${text}⁩`;
 
 function clock(seconds) {
   const whole = Math.max(0, Math.round(seconds));
-  return isolate(`${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`);
+  const [hours, minutes, left] = [Math.floor(whole / 3600), Math.floor(whole / 60) % 60, whole % 60];
+  const two = (number) => String(number).padStart(2, "0");
+  return isolate(hours ? `${hours}:${two(minutes)}:${two(left)}` : `${minutes}:${two(left)}`);
 }
 
 function times(at) {

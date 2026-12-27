@@ -18,7 +18,8 @@ def parts_at_once(provider: str) -> int:
     return PARTS if pieces_at_once(provider) > 1 else 1
 
 
-def each(parts: list[Part], work: Callable[[Part], None], at_once: int) -> None:
+def each(parts: list[Part], work: Callable[[Part], None], at_once: int,
+         named: str = "translation") -> None:
     """Work done on every part, up to at_once together, each as part of the job, so its settings,
     pause and cancel apply. The first error raised ends it: parts not begun are never asked."""
     if at_once <= 1 or len(parts) <= 1:
@@ -31,7 +32,7 @@ def each(parts: list[Part], work: Callable[[Part], None], at_once: int) -> None:
         try:
             for done, future in enumerate(as_completed(futures), start=1):
                 future.result()
-                print(f"translation: {done} of {len(parts)} parts done", flush=True)
+                print(f"{named}: {done} of {len(parts)} parts done", flush=True)
                 progress(done, len(parts))
         except BaseException:
             pool.shutdown(wait=False, cancel_futures=True)

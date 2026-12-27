@@ -80,6 +80,9 @@
   "stageTranslating": {
     "message": "Çevriliyor"
   },
+  "stageChecking": {
+    "message": "Çeviri denetleniyor"
+  },
   "stageWriting": {
     "message": "Altyazılar yazılıyor"
   },
@@ -299,6 +302,9 @@
   },
   "step_translating": {
     "message": "Çevir"
+  },
+  "step_checking": {
+    "message": "Denetle"
   },
   "step_writing": {
     "message": "Yaz"

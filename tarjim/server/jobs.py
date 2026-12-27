@@ -55,6 +55,7 @@ class Task:
     created: float = field(default_factory=time.time)
     control: str = "run"
     moved: tuple[int, int] = (0, 0)
+    checks: bool = False  # its whole translation is checked before it is done (proof/)
     pieces: str = ""  # what its download's files are named, so a cancel removes only those
     family: Family = field(default_factory=Family, repr=False, compare=False)
     undo: list[Callable[[], None]] = field(default_factory=list, repr=False, compare=False)
@@ -88,6 +89,7 @@ class Task:
         return {"id": self.id, "stage": self.stage, "error": detail, "detail": detail,
                 "error_code": self.error_code, "finished": self.finished,
                 "failed_at": self.failed_at, "paused": self.control == "paused",
+                "checks": self.checks,
                 "link": self.order.source.startswith(("http://", "https://")),
                 "target": self.order.target, "mode": self.order.mode,
                 "title": self.order.name or (self.video.stem if self.video else self.order.source),

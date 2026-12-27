@@ -15,6 +15,8 @@ from tarjim.job import Job
 from tarjim.meanwhile import meanwhile
 from tarjim.models import Cue, Word
 from tarjim.prefs.active import active, using
+from tarjim.proof.beside import with_check
+from tarjim.proof.run import Film
 from tarjim.qa import Issue, check
 from tarjim.render.ass import Canvas, render_ass
 from tarjim.render.burn import burn
@@ -177,9 +179,11 @@ def work(job: Job, report: Report) -> tuple[list[Cue], list[Issue]]:
     # 2026-11-08 the cues were cut by the default rules whatever the language
     rules = fitted(job.rules, info.width, info.height, active().look)
     cues = build_cues(words, cuts, rules)
-    report("translating")
     voices = voices_of(job.video, words)
-    cues = translate(job, cues, rules, Around(tuple(cuts), voices))
+    report("translating")
+    around = Around(tuple(cuts), voices)
+    film = Film(job, info.duration)
+    cues = with_check(film, cues, lambda: translate(job, cues, rules, around), report)
     save_review(job, cues)
     summary = summary_begun(job, cues, voices)
     report("writing")

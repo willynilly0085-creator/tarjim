@@ -80,6 +80,9 @@
   "stageTranslating": {
     "message": "Traduction"
   },
+  "stageChecking": {
+    "message": "Vérification de la traduction"
+  },
   "stageWriting": {
     "message": "Écriture des sous-titres"
   },
@@ -299,6 +302,9 @@
   },
   "step_translating": {
     "message": "Traduire"
+  },
+  "step_checking": {
+    "message": "Vérifier"
   },
   "step_writing": {
     "message": "Écrire"

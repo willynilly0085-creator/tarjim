@@ -1,7 +1,7 @@
 """How the translation is written (2026-11-09). Each first choice is what the prompt asked
 before the setting existed (translate/prompt.py). The dialect stays in the order itself
 (server/jobs.Order.dialect), and engines, models and the glossary stay in setup."""
-from tarjim.prefs.make import ADVANCED, on_off, pick
+from tarjim.prefs.make import ADVANCED, amount, on_off, pick
 from tarjim.prefs.spec import Spec
 
 TRANSLATE: tuple[Spec, ...] = (
@@ -24,4 +24,8 @@ TRANSLATE: tuple[Spec, ...] = (
     # this is the second try, one request more, kept only when the answer fits. Off unless the
     # person asks for it (the owner, 2026-11-12: no shortening), and never with a full translation.
     on_off("translate.shorten", "اختصر السطر لو كان أطول من وقته", False, ADVANCED),
+    # The whole translation checked before the job says it is done (proof/, the owner,
+    # 2026-12-27): for a video this long and over; 0 turns it off.
+    amount("translate.check_minutes", "افحص الترجمة كاملة لو المقطع أطول من (دقيقة)", 30,
+           (0, 180, 5)),
 )

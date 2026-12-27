@@ -1,9 +1,9 @@
 export const DEFAULTS = { server: "http://127.0.0.1:17653", token: "", target: "ar", dialect: "saudi", mode: "burn", voice: "gemini", textMode: "menu", textOther: "" };
 
-export const STAGES = ["downloading", "hearing", "timing", "translating", "writing", "burning", "dubbing"];
+export const STAGES = ["downloading", "hearing", "timing", "translating", "checking", "writing", "burning", "dubbing"];
 const STAGE_KEYS = {
   queued: "stageQueued", downloading: "stageDownloading", hearing: "stageHearing", timing: "stageTiming",
-  translating: "stageTranslating", writing: "stageWriting", burning: "stageBurning", dubbing: "stageDubbing",
+  translating: "stageTranslating", checking: "stageChecking", writing: "stageWriting", burning: "stageBurning", dubbing: "stageDubbing",
   done: "stageDone", failed: "stageFailed", cancelled: "stageCancelled",
 };
 const ERROR_KEYS = { quota: "errQuota", account: "errAccount", media: "errMedia", long: "errLong", list: "errList", signin: "errSignin", key: "errKey", download: "errDownload", tools: "errTools", parts: "errParts", dub: "errDub", updated: "errUpdated", in_use: "errInUse", x_signin: "errXSignin", x_account: "errXAccount", x_silent: "errXSilent" };
@@ -155,7 +155,7 @@ export function failureText(job) {
 }
 
 export function stepsFor(job) {
-  const wanted = { downloading: job.link, burning: job.mode !== "srt", dubbing: job.mode.startsWith("dub") };
+  const wanted = { downloading: job.link, checking: Boolean(job.checks), burning: job.mode !== "srt", dubbing: job.mode.startsWith("dub") };
   return STAGES.filter((stage) => wanted[stage] ?? true);
 }
 

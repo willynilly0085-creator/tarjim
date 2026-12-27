@@ -80,6 +80,9 @@
   "stageTranslating": {
     "message": "Wird übersetzt"
   },
+  "stageChecking": {
+    "message": "Übersetzung wird geprüft"
+  },
   "stageWriting": {
     "message": "Untertitel werden geschrieben"
   },
@@ -299,6 +302,9 @@
   },
   "step_translating": {
     "message": "Übersetzen"
+  },
+  "step_checking": {
+    "message": "Prüfen"
   },
   "step_writing": {
     "message": "Schreiben"

@@ -14,6 +14,7 @@ from typing import Any
 from tarjim import guards
 from tarjim.doubts import Doubts
 from tarjim.models import Cue
+from tarjim.proof.told import Checked
 from tarjim.qa import Issue
 
 Span = tuple[float, float]
@@ -23,6 +24,7 @@ Note = dict[str, Any]
 # (listen/settle.py measured 0.56 and more on heated debates whose timing was right).
 IN_SYNC = 0.5
 READABILITY = ("reading_speed", "line_length", "too_many_lines")
+CHECKED_TIMES = 20  # of the lines a check left in doubt; all of them are in its file
 SHOWN_TIMES = 5  # where the first few are; the count says how many there are
 TIMING = "timing.json"  # the timing check of the transcript kept beside it
 
@@ -49,6 +51,7 @@ class Findings:
     doubts: Doubts | None = None
     # the model picked for the chosen engine, and what translated lines in its place, as the
     # page names them (translate/answered.py, 2026-11-19: only the log said so)
+    checked: Checked | None = None  # a long video's lines, each checked (proof/, 2026-12-27)
     picked: str = ""
     in_place: list[str] = field(default_factory=list)
 
@@ -83,6 +86,8 @@ class Findings:
         really wrong is not measured yet. A line left as it was said is already listed; a job
         in which nobody could be asked about any line's hearing says so."""
         found = self.doubts
+        if self.checked is not None:  # each of these was looked at, and what is left is listed
+            return checked_notes(self.checked)
         if found is None:
             return []
         said = set(self.in_source)
@@ -143,9 +148,19 @@ def starts(cues: list[Cue], numbers: list[int]) -> list[float]:
     return [cues[n - 1].start for n in sorted(set(numbers)) if 0 < n <= len(cues)]
 
 
-def note(kind: str, at: list[float], problem: bool = True) -> Note:
+def note(kind: str, at: list[float], problem: bool = True, shown: int = SHOWN_TIMES) -> Note:
     return {"kind": kind, "problem": problem, "count": len(at),
-            "at": [round(time, 1) for time in at[:SHOWN_TIMES]]}
+            "at": [round(time, 1) for time in at[:shown]]}
+
+
+def checked_notes(checked: Checked) -> list[Note]:
+    """What the check of a long video put right, and what the person has to look at."""
+    def said(kind: str, count: int) -> Note:
+        return {"kind": kind, "problem": False, "count": count, "at": []}
+
+    return [said("check_fixed", checked.corrected),
+            note("check_doubt", sorted(one.at for one in checked.doubts), shown=CHECKED_TIMES),
+            note("check_unseen", checked.unseen), said("check_unread", int(checked.unread))]
 
 
 FINDINGS: ContextVar[Findings | None] = ContextVar("findings", default=None)

@@ -80,6 +80,9 @@
   "stageTranslating": {
     "message": "Перевод"
   },
+  "stageChecking": {
+    "message": "Проверка перевода"
+  },
   "stageWriting": {
     "message": "Создание субтитров"
   },
@@ -299,6 +302,9 @@
   },
   "step_translating": {
     "message": "Перевод"
+  },
+  "step_checking": {
+    "message": "Проверка"
   },
   "step_writing": {
     "message": "Субтитры"

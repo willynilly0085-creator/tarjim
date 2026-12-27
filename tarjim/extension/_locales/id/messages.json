@@ -80,6 +80,9 @@
   "stageTranslating": {
     "message": "Menerjemahkan"
   },
+  "stageChecking": {
+    "message": "Memeriksa terjemahan"
+  },
   "stageWriting": {
     "message": "Menulis subtitle"
   },
@@ -299,6 +302,9 @@
   },
   "step_translating": {
     "message": "Terjemah"
+  },
+  "step_checking": {
+    "message": "Periksa"
   },
   "step_writing": {
     "message": "Tulis"

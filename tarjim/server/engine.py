@@ -10,9 +10,10 @@ from tarjim.fetch import is_url, resolve
 from tarjim.installer import module_command, wait_for_exit
 from tarjim.job import CHECKPOINT, NAMING, PROGRESS, Job
 from tarjim.prefs.model import Prefs
+from tarjim.proof.run import to_check
 from tarjim.server.ahead import Ahead
 from tarjim.server.app import PORT, Handler, serve
-from tarjim.server.housekeeping import Undo
+from tarjim.server.housekeeping import Undo, made_files
 from tarjim.server.jobs import DUBBING, Board, Order, Task
 from tarjim.server.listener import Taken, take_port
 
@@ -91,6 +92,7 @@ def perform(task: Task, downloads: Path, ahead: Ahead | None = None) -> None:
     task.moved = (0, 0)
     job = job_for(task, task.video, downloads)
     task.undo.extend(undo_for(job))
+    task.checks = to_check(job)
 
     def report(stage: str) -> None:
         task.moved = (0, 0)  # each step counts its own (2026-12-27)
@@ -110,11 +112,7 @@ def make(task: Task, job: Job, report: Callable[[str], None]) -> None:
     found = collecting()
     cues, issues = run(job, report)
     task.notes = found.notes(cues, issues)
-    from tarjim.post import SUFFIX
-
-    candidates = [job.output(".dub.mp4"), job.output(".mp4"), job.output(".srt"),
-                  job.output(SUFFIX)]
-    task.outputs = [p for p in candidates if p.exists()]
+    task.outputs = made_files(job)
 
 
 def attach_output() -> None:
