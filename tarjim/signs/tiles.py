@@ -6,6 +6,7 @@ from typing import NamedTuple
 
 import numpy as np
 
+from tarjim.job import checkpoint
 from tarjim.media import source, tool
 from tarjim.proof.sheets import jpeg, numbered
 from tarjim.render.frames import command, raw_from
@@ -16,6 +17,8 @@ SAME = 2.0  # of 255: a frame this close to the last one kept shows the same
 COLUMNS = 3
 A_SHEET = 9
 LIMIT = 20.0  # seconds for one frame
+TALLEST = 1600  # rows: a picture narrower than any phone's is made no larger than this
+MOST = 9000  # frames, five hours of them: what is past that is not looked at
 
 
 class Shot(NamedTuple):
@@ -26,7 +29,7 @@ class Shot(NamedTuple):
 
 def rows_for(shape: tuple[int, int]) -> int:
     width, height = shape
-    return max(2, 2 * round(WIDE * height / width / 2))
+    return min(TALLEST, max(2, 2 * round(WIDE * height / width / 2)))
 
 
 def taken(video: Path, rows: int) -> Iterator[np.ndarray]:
@@ -36,7 +39,11 @@ def taken(video: Path, rows: int) -> Iterator[np.ndarray]:
          "rawvideo", "-"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE)
     assert child.stdout is not None
     try:
-        while len(chunk := child.stdout.read(WIDE * rows)) == WIDE * rows:
+        for _one in range(MOST):
+            checkpoint()
+            chunk = child.stdout.read(WIDE * rows)
+            if len(chunk) < WIDE * rows:
+                break
             yield np.frombuffer(chunk, np.uint8).reshape(rows, WIDE)
     finally:
         child.kill()
@@ -44,8 +51,11 @@ def taken(video: Path, rows: int) -> Iterator[np.ndarray]:
 
 
 def shots(video: Path, shape: tuple[int, int]) -> list[Shot]:
-    """A frame every EVERY seconds, one that shows the same as the last left out."""
+    """A frame every EVERY seconds, one that shows the same as the last left out. None of a
+    strip too narrow to be a video: every later frame of it would be as large (2026-12-28)."""
     kept: list[Shot] = []
+    if rows_for(shape) >= TALLEST:
+        return kept
     for n, picture in enumerate(taken(video, rows_for(shape))):
         at = n * EVERY
         if kept and np.abs(picture.astype(np.int16) - kept[-1].picture).mean() < SAME:

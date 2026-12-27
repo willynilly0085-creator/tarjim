@@ -40,8 +40,7 @@ def looked_at(video: Path, sign: Sign, client: Any) -> tuple[Sign, list[Box]] | 
         exact = timed(video, sign, client)
         return exact, boxes(video, exact, client)
     except (RuntimeError, ValueError, LookupError, TypeError, OSError) as error:
-        print(f"signs: {sign.text[:60]!r} at {sign.start:.0f} s left out: {error}"[:300],
-              flush=True)
+        print(f"signs: the one at {sign.start:.0f} s left out: {type(error).__name__}", flush=True)
         return None
 
 
@@ -96,7 +95,7 @@ def drawn(subtitles: str, found: Found, picture: tuple[Canvas, Mark | None], rul
                   if one.start < sign.end and one.end > sign.start]
         place = placed(sign, [*taken, *ours, *others], canvas, rules)
         if place is None:
-            print(f"signs: no free place at {sign.start:.1f} s for {sign.shown!r}", flush=True)
+            print(f"signs: no free place at {sign.start:.1f} s", flush=True)
         else:
             shown.append(place)
     print(f"signs: {len(shown)} of {len(found)} shown", flush=True)

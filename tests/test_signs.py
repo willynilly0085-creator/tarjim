@@ -170,3 +170,9 @@ def test_a_frame_that_shows_the_same_is_not_sent_again(monkeypatch: pytest.Monke
     dark, light = np.zeros((36, 64), np.uint8), np.full((36, 64), 200, np.uint8)
     monkeypatch.setattr(tiles, "taken", lambda *_: iter([dark, dark, light]))
     assert [(one.at, one.until) for one in tiles.shots(Path("v"), (64, 36))] == [(0, 4), (4, 6)]
+
+
+def test_a_very_narrow_picture_is_made_no_larger_than_the_limit() -> None:
+    assert tiles.rows_for((1920, 1080)) == 360
+    assert tiles.rows_for((16, 16384)) == tiles.TALLEST
+    assert tiles.shots(Path("never-opened.mp4"), (16, 16384)) == []
