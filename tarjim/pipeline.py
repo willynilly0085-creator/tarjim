@@ -21,6 +21,7 @@ from tarjim.qa import Issue, check
 from tarjim.render.ass import Canvas, render_ass
 from tarjim.render.burn import burn
 from tarjim.render.fonts import usable
+from tarjim.render.lit import suited
 from tarjim.render.mark import Mark, mark_for
 from tarjim.render.moments import moved
 from tarjim.render.placement import placed
@@ -121,7 +122,7 @@ def write_picture(job: Job, cues: list[Cue], info: media.VideoInfo,
     for a file with no picture."""
     if not info.has_picture:
         return None
-    look = active().look
+    look = suited(active().look, info.duration)
     font = usable(job.font_name, job.language.font)
     canvas = placed(job, cues, Canvas.drawn((info.width, info.height), look, font),
                     info.duration)

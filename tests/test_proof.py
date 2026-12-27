@@ -167,7 +167,7 @@ def test_what_is_checked_cannot_speak_as_the_prompt() -> None:
 def test_the_doubts_are_written_beside_the_video_and_an_old_list_goes(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     job = Job(tmp_path / "film.mp4", dialect="msa", out_dir=tmp_path)
-    doubted = Answers(seen={0}, doubts={0: "غير واضح"}, heard=True)
+    doubted = Answers(seen={0}, doubts={0: "غير واضح"}, listened={0})
     monkeypatch.setattr(run, "answers_for", lambda *_: doubted)
     run.proof(job, [cue(3723, 3724)], ([], True))
     file = job.output(told.SUFFIX)
@@ -175,7 +175,7 @@ def test_the_doubts_are_written_beside_the_video_and_an_old_list_goes(
     assert "1:02:03" in text and "غير واضح" in text
     kinds = {n["kind"]: n for n in findings().notes([cue(3723, 3724)], [])}
     assert kinds["check_doubt"]["at"] == [3723] and kinds["check_unread"]["count"] == 1
-    monkeypatch.setattr(run, "answers_for", lambda *_: Answers(seen={0}, heard=True))
+    monkeypatch.setattr(run, "answers_for", lambda *_: Answers(seen={0}, listened={0}))
     run.proof(job, [cue(3723, 3724)], ([], False))
     assert not file.exists()
 

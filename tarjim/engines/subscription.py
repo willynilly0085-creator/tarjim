@@ -3,10 +3,11 @@ import json
 import re
 import subprocess
 import tempfile
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
 
-from tarjim.config import save, setting
+from tarjim.config import OVER, save, setting
 from tarjim.engines import own_node, programs
 from tarjim.engines.bounded import bounded
 from tarjim.engines.catalog import SUBSCRIPTION, of_method
@@ -14,6 +15,7 @@ from tarjim.engines.reply_check import Reason, failed, program_reason
 from tarjim.engines.web import EngineError, TimedOut, parse_json, unwrap, wrap
 
 TIMEOUT = 900
+PATIENCE: ContextVar[float] = ContextVar("patience", default=TIMEOUT)  # seconds a program is given
 LONGEST_ARGUMENT = 24000
 SHIM_TARGET = re.compile(r'"%dp0%\\([^"]+)"')
 NOT_OFFERED = ("reserve", "review")
@@ -62,7 +64,7 @@ def installed() -> list[str]:
 def run(command: list[str], prompt: str, folder: str,
         env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
     try:
-        return bounded(command, prompt, TIMEOUT, cwd=folder, env=env)
+        return bounded(command, prompt, PATIENCE.get(), cwd=folder, env=env)
     except subprocess.TimeoutExpired as error:
         raise TimedOut(command[0], 0, str(error)) from error
     except OSError as error:
@@ -103,14 +105,19 @@ class ClaudeAsker:
         return unwrap(answer["structured_output"])
 
 
-def codex_models() -> list[str]:
+def codex_offered() -> list[str]:
+    """The account's models in ChatGPT's own order, the strongest first."""
     cache = Path.home() / ".codex" / "models_cache.json"
     try:
         listed = json.loads(cache.read_text(encoding="utf-8")).get("models", [])
     except (OSError, ValueError, AttributeError):
         listed = []
     names = [str(m.get("slug") or m.get("id") or "") for m in listed if isinstance(m, dict)]
-    offered = [n for n in names if n and not any(word in n for word in NOT_OFFERED)]
+    return [n for n in names if n and not any(word in n for word in NOT_OFFERED)]
+
+
+def codex_models() -> list[str]:
+    offered = codex_offered()
     saved = setting("codex_model")
     return [saved, *[n for n in offered if n != saved]] if saved else offered or [""]
 
@@ -130,7 +137,8 @@ class CodexAsker:
         for model in codex_models():
             done, reply = self.once(prompt, schema, model)
             if done.returncode == 0 and reply:
-                if model and model != setting("codex_model"):
+                lent = "codex_model" in (OVER.get() or {})  # held for this work, not picked
+                if model and model != setting("codex_model") and not lent:
                     save("codex_model", model)
                 self.model_used = model
                 return unwrap(parse_json(reply))

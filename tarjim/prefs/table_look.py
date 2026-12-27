@@ -60,6 +60,10 @@ ADVANCED_LOOK: tuple[Spec, ...] = (
     # each word lights as the person reaches it (render/lit.py); on since the owner made it
     # tarjim's own (2026-12-02)
     on_off("look.word_by_word", "الكلمات تضيء مع الكلام", True),
+    # a video this long and over shows each line whole, in one colour (render/lit.suited, the
+    # owner, 2026-12-27); 0: never
+    basic(amount("look.whole_line_minutes",
+                 "جملة كاملة بلون واحد، للمقاطع من (دقيقة) وفوق", 10, (0, 180, 1))),
     amount("look.mark_size", "حجم الشعار", 4.5, (3.0, 7.0, 0.5)),
     amount("look.mark_opacity", "وضوح الشعار", 85, (40, 100, 5)),
     pick("look.mark_side", "جهة الشعار", ("left", "right"), ADVANCED),

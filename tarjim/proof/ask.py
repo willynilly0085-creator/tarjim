@@ -74,7 +74,7 @@ class Answers:
     unsaid: set[int] = field(default_factory=set)
     missing: list[Missing] = field(default_factory=list)
     failures: list[Exception] = field(default_factory=list)
-    heard: bool = False  # the engine had the sound of the lines
+    listened: set[int] = field(default_factory=set)  # seen by an engine that had their sound
 
 
 @dataclass(frozen=True)

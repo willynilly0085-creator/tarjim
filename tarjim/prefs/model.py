@@ -36,6 +36,7 @@ class Look:
     speaker_palette: str
     staged_reveal: bool
     word_by_word: bool
+    whole_line_minutes: int
     mark_size: float
     mark_opacity: int
     mark_side: str
@@ -94,6 +95,7 @@ class Translate:
     shorten: bool
     length: str
     check_minutes: float
+    checker: str
 
 
 @dataclass(frozen=True)

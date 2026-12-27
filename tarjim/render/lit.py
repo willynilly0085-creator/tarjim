@@ -9,13 +9,26 @@ the picture. libass reads \\kt as the moment, from the line's start, a word is r
 """
 import re
 from collections.abc import Callable
+from dataclasses import replace
 
 from tarjim.models import Cue, Word
+from tarjim.prefs.model import Look
 
 DIM = "&HB8&"  # the alpha of a word not yet reached: its own colour, faded to about a quarter
 SHORTEST = 0.05  # seconds of speech inside a line below which it is timed on its whole span
 Span = tuple[float, float]
 COLOUR = re.compile(r"\\c(&H[0-9A-Fa-f]+&)")
+MINUTE = 60
+
+
+def suited(look: Look, seconds: float) -> Look:
+    """The look for a video of this length: from look.whole_line_minutes on, each line is shown
+    whole at once, its words not lit and every speaker in one colour (the owner, 2026-12-27);
+    a speaker's dash still tells two apart. 0 leaves every video as set."""
+    least = look.whole_line_minutes * MINUTE
+    if not 0 < least <= seconds:
+        return look
+    return replace(look, word_by_word=False, speaker_colours=False)
 
 
 def spoken(words: list[Word], start: float, end: float) -> list[Span]:
