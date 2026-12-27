@@ -80,6 +80,9 @@
   "stageTranslating": {
     "message": "ترجمة"
   },
+  "stageChecking": {
+    "message": "فحص الترجمة"
+  },
   "stageWriting": {
     "message": "كتابة الترجمة"
   },
@@ -299,6 +302,9 @@
   },
   "step_translating": {
     "message": "ترجمة"
+  },
+  "step_checking": {
+    "message": "فحص"
   },
   "step_writing": {
     "message": "كتابة"

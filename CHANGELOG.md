@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.46 (2026-12-27)
+
+- **A long video is checked before it is called done.** For a video of 30 minutes or more, every
+  subtitle is looked at once more beside its sound: a wrong meaning, a cut sentence or a word left in
+  another language is corrected, a line shown at the wrong moment is moved, and speech without a
+  subtitle gets one. On a film of 1 hour 48 minutes this took about a minute.
+- **When the maker already wrote subtitles on the video, tarjim compares with them line by line.** They
+  are read off the picture while the translation goes on. This needs Gemini as the engine that hears or
+  translates; with the others the check goes by what was heard.
+- **What is still in doubt is listed with its time.** The finished video says how many lines were
+  corrected and when the doubtful ones come up, and a `check.txt` file beside the video gives each of
+  them with the reason. If the check could not reach some lines, it says that too.
+- The length it starts from is in the settings, under translation. Zero turns it off.
+
 ## 1.1.45 (2026-12-27)
 
 - **Japanese subtitles come up when the words are said.** To find each word in the sound, tarjim

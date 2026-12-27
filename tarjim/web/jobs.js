@@ -5,14 +5,14 @@ import { showPost } from "./post.js";
 import { problem } from "./problems.js";
 import { noticeJobs } from "./star.js";
 
-const STAGES = ["downloading", "hearing", "timing", "translating", "writing", "burning", "dubbing"];
+const STAGES = ["downloading", "hearing", "timing", "translating", "checking", "writing", "burning", "dubbing"];
 const ACTION = { gone: "actionGone", job: "actionStale", open: "actionOpen" };
 const ERRORS = ["updated", "in_use", "media", "long", "list", "account", "quota", "signin", "key", "download", "tools", "parts", "dub", "x_signin", "x_account", "x_silent"];
 const rows = new Map();
 const seen = new Map();
 
 function steps(job) {
-  const wanted = { downloading: job.link, burning: job.mode !== "srt", dubbing: job.mode.startsWith("dub") };
+  const wanted = { downloading: job.link, checking: Boolean(job.checks), burning: job.mode !== "srt", dubbing: job.mode.startsWith("dub") };
   return STAGES.filter((stage) => wanted[stage] ?? true);
 }
 

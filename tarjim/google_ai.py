@@ -53,3 +53,8 @@ def elsewhere(model: str, error: Exception) -> bool:
     print(f"gemini: {model} is not in this key's region; asked at Google's global location",
           flush=True)
     return True
+
+
+def kind_of(sent: bytes) -> str:
+    """What is sent beside a prompt: sound, or a sheet of pictures (proof/sheets.py)."""
+    return "image/jpeg" if sent.startswith(b"\xff\xd8") else "audio/mp3"

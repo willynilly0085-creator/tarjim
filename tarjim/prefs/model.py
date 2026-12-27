@@ -93,6 +93,7 @@ class Translate:
     local_backup: bool
     shorten: bool
     length: str
+    check_minutes: float
 
 
 @dataclass(frozen=True)

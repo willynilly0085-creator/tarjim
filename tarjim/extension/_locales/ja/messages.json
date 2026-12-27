@@ -80,6 +80,9 @@
   "stageTranslating": {
     "message": "翻訳中"
   },
+  "stageChecking": {
+    "message": "翻訳を確認中"
+  },
   "stageWriting": {
     "message": "字幕を作成中"
   },
@@ -299,6 +302,9 @@
   },
   "step_translating": {
     "message": "翻訳"
+  },
+  "step_checking": {
+    "message": "確認"
   },
   "step_writing": {
     "message": "書き出し"

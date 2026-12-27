@@ -80,6 +80,9 @@
   "stageTranslating": {
     "message": "Translating"
   },
+  "stageChecking": {
+    "message": "Checking the translation"
+  },
   "stageWriting": {
     "message": "Writing subtitles"
   },
@@ -299,6 +302,9 @@
   },
   "step_translating": {
     "message": "Translate"
+  },
+  "step_checking": {
+    "message": "Check"
   },
   "step_writing": {
     "message": "Write"

@@ -80,6 +80,9 @@
   "stageTranslating": {
     "message": "ترجمہ ہو رہا ہے"
   },
+  "stageChecking": {
+    "message": "ترجمے کی جانچ ہو رہی ہے"
+  },
   "stageWriting": {
     "message": "سب ٹائٹلز لکھے جا رہے ہیں"
   },
@@ -299,6 +302,9 @@
   },
   "step_translating": {
     "message": "ترجمہ"
+  },
+  "step_checking": {
+    "message": "جانچ"
   },
   "step_writing": {
     "message": "لکھنا"

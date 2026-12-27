@@ -80,6 +80,9 @@
   "stageTranslating": {
     "message": "अनुवाद हो रहा है"
   },
+  "stageChecking": {
+    "message": "अनुवाद की जाँच हो रही है"
+  },
   "stageWriting": {
     "message": "सबटाइटल लिखे जा रहे हैं"
   },
@@ -299,6 +302,9 @@
   },
   "step_translating": {
     "message": "अनुवाद"
+  },
+  "step_checking": {
+    "message": "जाँच"
   },
   "step_writing": {
     "message": "लिखना"

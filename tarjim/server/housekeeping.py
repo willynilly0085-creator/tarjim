@@ -7,6 +7,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from tarjim import config
+from tarjim.job import Job
 
 KEEP_DAYS = 7
 DAY = 24 * 3600
@@ -68,3 +69,12 @@ class Undo:
         for entry in self.entries(self.chosen) - self.before:
             if entry != kept:
                 remove(entry)
+
+
+def made_files(job: Job) -> list[Path]:
+    """What a finished job left for the person, the video first."""
+    from tarjim.post import SUFFIX
+    from tarjim.proof.told import SUFFIX as CHECKED
+
+    found = [job.output(end) for end in (".dub.mp4", ".mp4", ".srt", SUFFIX, CHECKED)]
+    return [path for path in found if path.exists()]

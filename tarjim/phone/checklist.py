@@ -15,8 +15,9 @@ ENDED = ("failed", "cancelled")
 MINUTE = 60
 
 
-def plan(mode: str, link: bool) -> list[str]:
-    steps = (["downloading"] if link else []) + ["hearing", "timing", "translating", "writing"]
+def plan(mode: str, link: bool, checks: bool = False) -> list[str]:
+    steps = (["downloading"] if link else []) + ["hearing", "timing", "translating"]
+    steps += ["checking", "writing"] if checks else ["writing"]
     if mode != "srt":
         steps.append("burning")
     if mode.startswith("dub-"):
@@ -47,7 +48,7 @@ def footer(view: dict[str, Any], step: str) -> str:
 
 def checklist(task: Any, step: str, note: str = "", stopped: bool = False) -> str:
     view = task.view()
-    steps = plan(str(view["mode"]), bool(view["link"]))
+    steps = plan(str(view["mode"]), bool(view["link"]), bool(view.get("checks")))
     at = len(steps) if step == "sent" else steps.index(step) if step in steps else -1
     stopped = stopped or view["stage"] in ENDED
     lines = [str(view["title"]), result_name(str(view["mode"]))]

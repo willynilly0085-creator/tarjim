@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from typing import Any
 
 from tarjim.config import gemini_key, setting
-from tarjim.google_ai import elsewhere, generation, google_client, placed
+from tarjim.google_ai import elsewhere, generation, google_client, kind_of, placed
 
 MODELS = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash",
           "gemini-flash-latest", "gemini-3-flash-preview"]
@@ -86,6 +86,7 @@ def used_up_today(error: Exception) -> bool:
 
 class GeminiClient:
     hears = True
+    longest_ms = REQUEST_MS
 
     def __init__(self, api_key: str | None = None, listening: bool = False) -> None:
         from google.genai import types
@@ -179,7 +180,7 @@ class GeminiClient:
         if self.listening:
             return REQUEST_MS
         seconds = len(audio or b"") / SOUND_BYTES_PER_SECOND
-        return min(REQUEST_MS, ANSWER_MS + int(seconds * MS_PER_SOUND_SECOND))
+        return min(self.longest_ms, ANSWER_MS + int(seconds * MS_PER_SOUND_SECOND))
 
     def call(self, model: str, prompt: str, audio: bytes | None, schema: dict[str, Any]) -> Any:
         from google.genai import types
@@ -189,7 +190,7 @@ class GeminiClient:
             temperature=None if generation(model) >= OWN_SAMPLING else 0.2,
             thinking_config=thinking(model, self.listening),
             http_options=types.HttpOptions(timeout=self.limit_ms(audio)))
-        sound = [types.Part.from_bytes(data=audio, mime_type="audio/mp3")] if audio else []
+        sound = [types.Part.from_bytes(data=audio, mime_type=kind_of(audio))] if audio else []
         content = types.Content(role="user", parts=[*sound, types.Part.from_text(text=prompt)])
         response = self.client.models.generate_content(
             model=placed(model), contents=content, config=config)
