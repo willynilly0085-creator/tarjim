@@ -37,6 +37,8 @@ class Look:
     staged_reveal: bool
     word_by_word: bool
     whole_line_minutes: int
+    picture_text: bool
+    picture_text_minutes: int
     mark_size: float
     mark_opacity: int
     mark_side: str

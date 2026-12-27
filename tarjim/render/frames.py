@@ -44,11 +44,18 @@ def spread(times: list[float]) -> list[float]:
     return [times[i] for first in (0, 2, 1, 3) for i in range(first, len(times), 4)]
 
 
+def height(width: int) -> str:
+    """In the picture's shape, and never past four times its width: a file whose size changes to a
+    thin strip part way asked for a picture of gigabytes (2026-12-28)."""
+    return f"'min({4 * width},max(2,2*round(ih*{width}/iw/2)))'"
+
+
 def command(video: Path, at: float, seek: list[str],
             drawn: tuple[int, str] = (WIDTH, "gray")) -> list[str]:
     return [tool("ffmpeg"), "-hide_banner", "-loglevel", "error", "-threads", "1", *seek,
             "-ss", f"{at:.2f}", *source(video), "-an", "-frames:v", "1",
-            "-vf", f"scale={drawn[0]}:-2:flags=area,format={drawn[1]}", "-f", "rawvideo", "-"]
+            "-vf", f"scale={drawn[0]}:{height(drawn[0])}:flags=area,format={drawn[1]}",
+            "-f", "rawvideo", "-"]
 
 
 def raw_from(args: list[str], limit: float) -> bytes:

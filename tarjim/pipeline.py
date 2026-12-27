@@ -30,6 +30,8 @@ from tarjim.render.room import fitted
 from tarjim.render.srt import render_srt
 from tarjim.rules import Rules
 from tarjim.segment import build_cues
+from tarjim.signs import run as signs
+from tarjim.signs.run import Found
 
 Report = Callable[[str], None]
 
@@ -100,6 +102,7 @@ class Made(NamedTuple):
     words: list[Word]
     info: media.VideoInfo
     rules: Rules | None = None
+    signs: Found = ()  # what is written in the picture, translated (tarjim/signs)
 
 
 def write_outputs(job: Job, made: Made, report: Report) -> None:
@@ -109,7 +112,7 @@ def write_outputs(job: Job, made: Made, report: Report) -> None:
     look = active().look
     rules = made.rules or fitted(job.rules, made.info.width, made.info.height, look)
     job.output(".srt").write_text(render_srt(cues, rules), encoding="utf-8-sig")
-    picture = write_picture(job, cues, made.info, report)
+    picture = write_picture(job, made, report)
     if job.dub:
         from tarjim.dub.make import dub_video
 
@@ -117,10 +120,10 @@ def write_outputs(job: Job, made: Made, report: Report) -> None:
         dub_video(job, cues, made.words, picture)  # no picture: the sound alone is dubbed
 
 
-def write_picture(job: Job, cues: list[Cue], info: media.VideoInfo,
-                  report: Report) -> Path | None:
+def write_picture(job: Job, made: Made, report: Report) -> Path | None:
     """The subtitles drawn for the picture, burned when asked; what a dub is laid on, or None
     for a file with no picture."""
+    cues, info = made.cues, made.info
     if not info.has_picture:
         return None
     look = suited(active().look, info.duration)
@@ -129,7 +132,8 @@ def write_picture(job: Job, cues: list[Cue], info: media.VideoInfo,
                     info.duration)
     mark = mark_for(canvas)
     canvas = moved(job, cues, canvas, mark)
-    subtitles = render_ass(cues, canvas, fitted(job.rules, canvas.width, canvas.height, look))
+    rules = fitted(job.rules, canvas.width, canvas.height, look)
+    subtitles = signs.drawn(render_ass(cues, canvas, rules), made.signs, (canvas, mark), rules)
     if active().output.keep_ass:  # the burn draws from the text, not the file
         job.output(".ass").write_text(subtitles, encoding="utf-8")
     if job.burn:
@@ -184,12 +188,13 @@ def work(job: Job, report: Report) -> tuple[list[Cue], list[Issue]]:
     voices = voices_of(job.video, said.words)
     report("translating")
     around = Around(tuple(cuts), voices)
-    cues = with_check(Film(job, info.duration, said.language), cues,
-                      lambda: translate(job, cues, rules, around), report)
+    film = Film(job, info.duration, said.language)
+    cues, written = signs.beside(job, info, cues, lambda: with_check(
+        film, cues, lambda: translate(job, cues, rules, around), report))
     save_review(job, cues)
     summary = summary_begun(job, cues, voices)
     report("writing")
-    write_outputs(job, Made(cues, said.words, info, rules), report)
+    write_outputs(job, Made(cues, said.words, info, rules, written), report)
     summary.join()
     report("done")
     return cues, check(cues, rules)

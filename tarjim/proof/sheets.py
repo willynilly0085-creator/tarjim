@@ -57,7 +57,10 @@ def numbered(number: int, picture: np.ndarray) -> np.ndarray:
 
 
 def sheet(strips: list[Strip]) -> bytes:
-    drawn = np.vstack([numbered(n, s.picture) for n, s in enumerate(strips, start=1)])
+    return jpeg(np.vstack([numbered(n, s.picture) for n, s in enumerate(strips, start=1)]))
+
+
+def jpeg(drawn: np.ndarray) -> bytes:
     high, wide = drawn.shape
     done = subprocess.run(
         [tool("ffmpeg"), "-hide_banner", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "gray",
