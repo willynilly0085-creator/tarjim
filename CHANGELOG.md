@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.44 (2026-12-27)
+
+- **What someone says while another person cries out is no longer lost.** When two people shared a
+  line and one of them only shouted or gasped, the translation of what the other said could be
+  thrown away, and the line was shown in its original language.
+- **Shouts and gasps no longer appear in the original language.** A scream such as "うわああ" was
+  taken for words nobody had translated. tarjim now asks once more whether an empty line holds any
+  words: words are translated, and a sound alone is left out.
+
 ## 1.1.43 (2026-12-26)
 
 - **A new video quality: Highest.** Subtitles are drawn on the picture by encoding the video again,
