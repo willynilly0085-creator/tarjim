@@ -28,9 +28,9 @@ HOME = Path.home()
 MODELS = HOME / "tarjim" / ".models"
 STATE = HOME / ".tarjim" / "auto-release.json"
 # Changes that never alter what people run: notes, tests, workflows and these owner's tools.
-QUIET = ("docs/", "tests/", ".github/", "scripts/auto_release.py", "scripts/release_bump.py",
-         "scripts/mozilla_number.py", "scripts/library_report.py", "scripts/github_numbers.py",
-         "scripts/pins.py")
+QUIET = ("docs/", "tests/", ".github/", ".claude/", "scripts/auto_release.py",
+         "scripts/release_bump.py", "scripts/mozilla_number.py", "scripts/library_report.py",
+         "scripts/github_numbers.py", "scripts/pins.py")
 HEAVY = ("pytest", "scripts/real", "scripts/synth")
 
 
