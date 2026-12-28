@@ -1,7 +1,8 @@
 """yt-dlp keeps itself current, apart from tarjim's releases.
 
 Sites change every few weeks and an old yt-dlp stops downloading from them. Once a day, with
-automatic updates on and for the copy uv installed, the engine asks PyPI for yt-dlp's latest
+automatic updates on, for the copy uv installed and for one run from source (its yt-dlp stayed at
+the version of the day it was set up, 2026-12-29), the engine asks PyPI for yt-dlp's latest
 version: one request that carries nothing about the person. A newer one is installed into
 tarjim's own environment while nothing downloads, and the next download uses it. A failure
 leaves the installed yt-dlp as it was and is recorded in ~/.tarjim/downloader.json.
@@ -117,7 +118,7 @@ def tried_lately(version: str, now: float) -> bool:
 
 def refresh(idle: bool, now: float | None = None) -> str:
     """Called by the update watch; gives the version installed, or nothing."""
-    if not (idle and update.automatic() and update.installed_by_uv()):
+    if not (idle and update.automatic() and update.can_install()):
         return ""
     now = time.time() if now is None else now
     found = latest(now)

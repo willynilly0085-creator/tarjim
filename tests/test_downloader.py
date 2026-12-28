@@ -132,15 +132,26 @@ def test_a_failed_install_keeps_the_old_copy_and_is_recorded_and_not_retried_eve
     assert update.view()["downloader"]["state"] == "failed"
 
 
-@pytest.mark.parametrize("why", ["automatic off", "source copy", "job running", "in use"])
+def test_a_copy_run_from_source_keeps_its_yt_dlp_current_too(
+        home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    pypi(monkeypatch, {"info": {"version": "2026.10.5"}})
+    commands = runs(monkeypatch)
+    monkeypatch.setattr(update, "installed_by_uv", lambda: False)
+    monkeypatch.setattr(update, "from_source", lambda: True)
+    monkeypatch.setattr(downloader, "forget", lambda: None)  # other tests hold the loaded copy
+    assert downloader.refresh(idle=True) == "2026.10.5"
+    assert commands
+
+
+@pytest.mark.parametrize("why", ["automatic off", "somebody else's copy", "job running", "in use"])
 def test_nothing_is_asked_or_installed_unless_allowed_and_idle(
         home: Path, monkeypatch: pytest.MonkeyPatch, why: str) -> None:
     asked = pypi(monkeypatch, {"info": {"version": "2026.10.5"}})
     commands = runs(monkeypatch)
     if why == "automatic off":
         config.save("auto_update", "no")
-    if why == "source copy":
-        monkeypatch.setattr(update, "installed_by_uv", lambda: False)
+    if why == "somebody else's copy":
+        monkeypatch.setattr(update, "can_install", lambda: False)
     if why == "in use":
         fetch.IN_USE.acquire()
     try:
@@ -149,7 +160,7 @@ def test_nothing_is_asked_or_installed_unless_allowed_and_idle(
         if why == "in use":
             fetch.IN_USE.release()
     assert commands == []
-    if why in ("automatic off", "source copy", "job running"):
+    if why in ("automatic off", "somebody else's copy", "job running"):
         assert asked == []
 
 

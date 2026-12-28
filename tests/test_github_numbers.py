@@ -2,7 +2,7 @@
 out and each day kept past GitHub's 14 days (scripts/github_numbers.py, 2026-11-22)."""
 import importlib.util
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import Any
 
 import pytest
@@ -85,3 +85,11 @@ def test_installs_are_counted_by_system_over_every_release(
                 {"assets": [{"name": "tarjim-windows.zip", "download_count": 1}]}]
     monkeypatch.setattr(numbers, "gh", lambda _path: releases)
     assert numbers.installs() == {"ويندوز": 4, "ماك ولينكس": 5}
+
+
+def test_more_than_a_page_of_releases_reads_as_one_list(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Past 100 releases gh gave two pages, and the whole daily report stopped (2026-12-29)."""
+    said = SimpleNamespace(returncode=0, stdout='[[{"assets": []}], [{"assets": []}]]')
+    monkeypatch.setattr(numbers.shutil, "which", lambda _name: "gh")
+    monkeypatch.setattr(numbers.subprocess, "run", lambda *_args, **_kwargs: said)
+    assert numbers.gh("releases") == [{"assets": []}, {"assets": []}]

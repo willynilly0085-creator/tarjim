@@ -31,6 +31,8 @@ def gh(path: str) -> Any:
     if done.returncode:
         return None
     pages = json.loads(done.stdout or "[]")
+    if pages and all(isinstance(page, list) for page in pages):  # past 100 releases: 2 pages
+        return [item for page in pages for item in page]
     return pages[0] if len(pages) == 1 else pages
 
 

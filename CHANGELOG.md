@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.1.50 (2026-12-29)
+
+- **The video's right-click choices stay when text is selected.** With a word selected on the page the
+  menu offered only the text's translation. Both are now in one menu: "Translate to Arabic" (or your
+  language), then the selected text, subtitles, dubbing or another language. In a feed, a video choice
+  made over a post's words takes that post.
+- **A subtitle file comes with its clip.** Asking for the `.srt` alone also saves the clip as it is,
+  under the same name, ready to upload together. It is not compressed again unless X refuses its format.
+  The `.ass` file is off unless you turn it on in **Settings**.
+- **A video in which nothing is said is translated from what is written on it**, whatever its length:
+  every line of writing becomes a subtitle, placed clear of the original text. It needs Gemini.
+- **The downloader keeps itself current in a copy run from source too.** Its yt-dlp stayed at the version
+  of the day it was set up, and sites that change stop working with an old one.
+- Another program on your computer can show its own buttons through your paired Telegram bot; only that
+  program hears what you press.
+- Libraries brought up to date: annotated-types, edge-tts, fish-audio-sdk, httpcore2, httpx2, mcp,
+  mcp-types, pygments, regex, rpds-py, sphn, sse-starlette and typer. No known vulnerability is new.
+
 ## 1.1.49 (2026-12-28)
 
 - **What is written in the picture is translated too.** A letter, a sign, a phone's screen, a title such

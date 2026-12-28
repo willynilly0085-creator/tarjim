@@ -155,15 +155,22 @@ def section(title: str, lines: list[str], limit: int = 8) -> list[str]:
     return [f"{title} ({len(lines)}):", *[f"• {line}" for line in lines[:limit]], *more, ""]
 
 
+def downloads() -> list[str]:
+    """A side matter: its failure must not keep the security check from the owner (2026-12-29)."""
+    try:
+        return github_numbers.section()
+    except Exception as error:
+        return [f"تنزيلات ترجم من GitHub: ما انقرت ({type(error).__name__})", ""]
+
+
 def compose() -> str:
     new_risks, behind, apps = vulnerabilities(), outdated(), programs()
-    head = ("تقرير مكتبات ترجم اليومي", "")
     verdict = ["كل شي سليم: ما فيه ثغرة جديدة.", ""] if not new_risks else []
     body = [*section("ثغرات جديدة تحتاج تحديث", new_risks),
             *section("مكتبات لها نسخة أحدث (تنحدث مع الإصدار الجاي بعد الاختبار)", behind),
             *section("برامج الاشتراكات", apps)]
     status = [node(), ffmpeg(), python(), checks()]
-    return "\n".join([*head, *verdict, *body, *github_numbers.section(), *status])
+    return "\n".join(["تقرير مكتبات ترجم اليومي", "", *verdict, *body, *downloads(), *status])
 
 
 def send(text: str) -> None:
