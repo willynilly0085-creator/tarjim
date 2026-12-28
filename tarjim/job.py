@@ -79,6 +79,8 @@ class Job:
     # The person's settings as they were when the order was made (2026-11-09); none: the
     # defaults, with the old names from the environment.
     prefs: Prefs | None = None
+    clip: bool = False  # the clip as it is, saved beside the .srt (render/clean.py)
+    apart: str = ""  # a word in this job's file names (server/clips.py)
 
     @property
     def language(self) -> Language:
@@ -118,4 +120,4 @@ class Job:
         folder = self.out_dir or self.video.parent
         dialect = f".{self.dialect}" if self.target == "ar" and self.dialect != USUAL_DIALECT \
             else ""
-        return folder / f"{shown(self.video.stem)}.{self.target}{dialect}{suffix}"
+        return folder / f"{shown(self.video.stem)}.{self.target}{dialect}{self.apart}{suffix}"

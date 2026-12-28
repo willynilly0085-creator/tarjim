@@ -21,6 +21,7 @@ from tarjim.proof.film import Film
 from tarjim.qa import Issue, check
 from tarjim.render.ass import Canvas, render_ass
 from tarjim.render.burn import burn
+from tarjim.render.clean import save
 from tarjim.render.fonts import usable
 from tarjim.render.lit import suited
 from tarjim.render.mark import Mark, mark_for
@@ -34,15 +35,6 @@ from tarjim.signs import run as signs
 from tarjim.signs.run import Found
 
 Report = Callable[[str], None]
-
-
-def first_failure(failures: list[Exception]) -> RuntimeError:
-    """The engine the person chose explains the failure, not the backup tried after it."""
-    if not failures:
-        return RuntimeError("no translation engine")
-    first = failures[0]
-    return first if isinstance(first, RuntimeError) else RuntimeError(
-        f"translation reply could not be read: {first!r}")
 
 
 def quiet(_stage: str) -> None:
@@ -63,7 +55,7 @@ def translate(job: Job, cues: list[Cue], rules: Rules | None = None,
     engine stopped is kept on the job beside the lines left as said."""
     from tarjim.translate.glossary import current
     from tarjim.translate.prompt import Brief
-    from tarjim.translate.rounds import Rounds
+    from tarjim.translate.rounds import Rounds, first_failure
 
     def audio(start: float, end: float) -> bytes:
         return media.audio_bytes(job.video, start, end)
@@ -113,6 +105,8 @@ def write_outputs(job: Job, made: Made, report: Report) -> None:
     rules = made.rules or fitted(job.rules, made.info.width, made.info.height, look)
     job.output(".srt").write_text(render_srt(cues, rules), encoding="utf-8-sig")
     picture = write_picture(job, made, report)
+    if job.clip and made.info.has_picture:
+        save(job.video, job.output(".mp4"))  # as it is, to upload with the .srt
     if job.dub:
         from tarjim.dub.make import dub_video
 
@@ -122,9 +116,9 @@ def write_outputs(job: Job, made: Made, report: Report) -> None:
 
 def write_picture(job: Job, made: Made, report: Report) -> Path | None:
     """The subtitles drawn for the picture, burned when asked; what a dub is laid on, or None
-    for a file with no picture."""
+    for a file with no picture, or when nothing asks for them drawn (the .srt alone)."""
     cues, info = made.cues, made.info
-    if not info.has_picture:
+    if not info.has_picture or not (job.burn or job.dub or active().output.keep_ass):
         return None
     look = suited(active().look, info.duration)
     font = usable(job.font_name, job.language.font)

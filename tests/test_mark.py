@@ -9,6 +9,8 @@ import pytest
 from tarjim import media, pipeline
 from tarjim.job import Job
 from tarjim.models import Cue
+from tarjim.prefs.active import using
+from tarjim.prefs.model import resolve
 from tarjim.render import burn, mark
 from tarjim.render.ass import Canvas, render_ass
 from tarjim.render.placement import size
@@ -158,7 +160,8 @@ def outputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, job: Job) -> list[t
 def test_subtitle_files_carry_no_mark_while_the_burned_video_does(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     job = Job(tmp_path / "v.mp4", out_dir=tmp_path, cache_dir=tmp_path / "cache")
-    burned = outputs(tmp_path, monkeypatch, job)
+    with using(resolve({"output.keep_ass": True}, {}, "ar")):
+        burned = outputs(tmp_path, monkeypatch, job)
     for suffix in (".srt", ".ass"):
         text = job.output(suffix).read_text(encoding="utf-8-sig")
         assert "Cut_Code" not in text and "Mark" not in text

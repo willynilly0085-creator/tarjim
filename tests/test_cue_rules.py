@@ -8,6 +8,7 @@ from tarjim import media, pipeline
 from tarjim.job import Job
 from tarjim.languages import language
 from tarjim.models import Cue, Word
+from tarjim.prefs.model import resolve
 from tarjim.render.stages import reveal_at
 from tarjim.render.voices import line_voices
 from tarjim.rules import DEFAULT_RULES, Rules, rules_for
@@ -169,6 +170,7 @@ def test_the_picture_is_probed_once_a_run(
     monkeypatch.setattr(pipeline, "translate", lambda _j, cues, *_a: cues)
     monkeypatch.setattr(pipeline, "placed", lambda _j, _c, canvas, _d: canvas)
     monkeypatch.setattr(pipeline, "moved", lambda _j, _c, canvas, _m: canvas)
-    job = Job(video, burn=False, cache_dir=tmp_path / "work", out_dir=tmp_path)
+    drawn = resolve({"output.keep_ass": True}, {}, "ar")  # the picture is laid out for it
+    job = Job(video, burn=False, cache_dir=tmp_path / "work", out_dir=tmp_path, prefs=drawn)
     pipeline.run(job)
-    assert probed == [video] and job.output(".ass").exists()
+    assert probed == [video] and job.output(".srt").exists()

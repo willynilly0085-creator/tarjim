@@ -37,6 +37,10 @@ an `.srt`, or dubs it with a voice for every speaker.
   says. It shows under the job with a Copy button, arrives on the phone after the video, is saved
   beside the results as `.post.txt`, and your AI reads it from `translation_status`. It costs one
   short extra request to the engine that translated; Settings turns it off.
+- **A subtitle file with its clip:** choose the subtitle file alone and a link's clip is saved beside
+  it under the same name, with no subtitles and no mark, so the two upload to X together. It is not
+  compressed again unless X would refuse its format, and a file already on your computer is not
+  copied. The styled `.ass` file is off until you turn it on in Settings.
 - **tarjim's mark:** the videos it writes carry its small logo and @Cut_Code in a corner, clear of
   the subtitles (the `.srt` and `.ass` files carry none); Settings turns it off.
 
@@ -245,7 +249,7 @@ running.
 ```bash
 tarjim video.mp4                 # Arabic (Saudi), burned into the video
 tarjim video.mp4 --to fr         # any target language
-tarjim video.mp4 --no-burn       # .srt and .ass only
+tarjim video.mp4 --no-burn       # .srt only
 ```
 
 ## Updates

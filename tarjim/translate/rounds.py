@@ -23,6 +23,15 @@ from tarjim.translate.together import parts_at_once
 UNBUILT = (*BAD_REPLY, OSError, ImportError)
 
 
+def first_failure(failures: list[Exception]) -> RuntimeError:
+    """The engine the person chose explains the failure, not the backup tried after it."""
+    if not failures:
+        return RuntimeError("no translation engine")
+    first = failures[0]
+    return first if isinstance(first, RuntimeError) else RuntimeError(
+        f"translation reply could not be read: {first!r}")
+
+
 class Rounds:
     def __init__(self, cues: list[Cue], audio: AudioSlice, brief: Brief) -> None:
         self.cues, self.audio, self.brief = cues, audio, brief

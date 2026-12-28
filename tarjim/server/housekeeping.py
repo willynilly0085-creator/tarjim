@@ -72,9 +72,12 @@ class Undo:
 
 
 def made_files(job: Job) -> list[Path]:
-    """What a finished job left for the person, the video first."""
+    """What a finished job left for the person: the video first, or the subtitle file when that
+    is what was asked for, then its clip (never a video an earlier job burned)."""
     from tarjim.post import SUFFIX
     from tarjim.proof.told import SUFFIX as CHECKED
 
-    found = [job.output(end) for end in (".dub.mp4", ".mp4", ".srt", SUFFIX, CHECKED)]
+    asked = (".dub.mp4", ".mp4", ".srt") if job.burn or job.dub else (
+        ".srt", *([".mp4"] if job.clip else []))
+    found = [job.output(end) for end in (*asked, SUFFIX, CHECKED)]
     return [path for path in found if path.exists()]

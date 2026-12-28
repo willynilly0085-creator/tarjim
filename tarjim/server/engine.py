@@ -13,6 +13,7 @@ from tarjim.prefs.model import Prefs
 from tarjim.proof.film import to_check
 from tarjim.server.ahead import Ahead
 from tarjim.server.app import PORT, Handler, serve
+from tarjim.server.clips import with_clip
 from tarjim.server.housekeeping import Undo, made_files
 from tarjim.server.jobs import DUBBING, Board, Order, Task
 from tarjim.server.listener import Taken, take_port
@@ -61,8 +62,9 @@ def job_for(task: Task, video: Path, downloads: Path) -> Job:
     folder.mkdir(parents=True, exist_ok=True)
     # a dub carries written subtitles unless the person wants the clean voice (2026-11-09)
     burn = order.mode != "srt" and (not dub or prefs.output.burn_with_dub)
-    return Job(video, order.target, order.dialect, burn=burn, dub=dub, out_dir=folder,
-               cache_dir=HOME / "cache", relisten=order.relisten, prefs=prefs)
+    job = Job(video, order.target, order.dialect, burn=burn, dub=dub, out_dir=folder,
+              cache_dir=HOME / "cache", relisten=order.relisten, prefs=prefs)
+    return with_clip(job, order)
 
 
 def own_pieces(task: Task) -> Undo:

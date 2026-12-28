@@ -38,7 +38,8 @@ def translate_video(source: str, language: str = "ar", output: Output = "burned"
 
     language: target language code such as ar, en, fr, ja. Arabic is Saudi by default;
     use "ar-msa" for Modern Standard Arabic.
-    output: "burned" (subtitles inside the video), "subtitles" (an .srt file) or "dubbed".
+    output: "burned" (subtitles inside the video), "subtitles" (an .srt file, and from a
+    link the clip itself beside it under the same name, nothing drawn on it) or "dubbed".
     Dubbing takes a voice after a dash: "dubbed" is natural Gemini voices per speaker,
     "dubbed-clone" the speaker's own voice on this computer, "dubbed-studio", "dubbed-fish" cloud
     cloning, "dubbed-fishvoice" Arabic narrator, "dubbed-eleven" ElevenLabs voices,

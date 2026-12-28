@@ -12,7 +12,8 @@ OUTPUT: tuple[Spec, ...] = (
          ADVANCED),
     # normal: today's aim; high and best: a lower CQ/CRF, a bigger and clearer file.
     pick("output.quality", "جودة الفيديو الناتج", ("normal", "high", "best"), ADVANCED),
-    on_off("output.keep_ass", "يحفظ ملف الترجمة المنسق ASS", True, ADVANCED),
+    # Off since 2026-12-28: the owner uploads the .srt; the .ass is for editing programs.
+    on_off("output.keep_ass", "يحفظ ملف الترجمة المنسق ASS", False, ADVANCED),
     on_off("output.burn_with_dub", "الدبلجة تطلع ومعها ترجمة مكتوبة على الفيديو", True),
 )
 
