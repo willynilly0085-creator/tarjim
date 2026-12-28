@@ -32,6 +32,8 @@ from tarjim.render.srt import render_srt
 from tarjim.rules import Rules
 from tarjim.segment import build_cues
 from tarjim.signs import run as signs
+from tarjim.signs.alone import as_cues
+from tarjim.signs.place import Pen
 from tarjim.signs.run import Found
 
 Report = Callable[[str], None]
@@ -103,7 +105,8 @@ def write_outputs(job: Job, made: Made, report: Report) -> None:
     # 2026-11-08 the .srt was wrapped by the unfitted ones and broke its lines differently
     look = active().look
     rules = made.rules or fitted(job.rules, made.info.width, made.info.height, look)
-    job.output(".srt").write_text(render_srt(cues, rules), encoding="utf-8-sig")
+    lines = render_srt(cues or as_cues(made.signs), rules)
+    job.output(".srt").write_text(lines, encoding="utf-8-sig")
     picture = write_picture(job, made, report)
     if job.clip and made.info.has_picture:
         save(job.video, job.output(".mp4"))  # as it is, to upload with the .srt
@@ -127,7 +130,9 @@ def write_picture(job: Job, made: Made, report: Report) -> Path | None:
     mark = mark_for(canvas)
     canvas = moved(job, cues, canvas, mark)
     rules = fitted(job.rules, canvas.width, canvas.height, look)
-    subtitles = signs.drawn(render_ass(cues, canvas, rules), made.signs, (canvas, mark), rules)
+    pen = Pen(canvas, rules, not cues)
+    mark = signs.marked(mark, made.signs, pen)
+    subtitles = signs.drawn(render_ass(cues, canvas, rules), made.signs, mark, pen)
     if active().output.keep_ass:  # the burn draws from the text, not the file
         job.output(".ass").write_text(subtitles, encoding="utf-8")
     if job.burn:
@@ -186,7 +191,7 @@ def work(job: Job, report: Report) -> tuple[list[Cue], list[Issue]]:
     cues, written = signs.beside(job, info, cues, lambda: with_check(
         film, cues, lambda: translate(job, cues, rules, around), report))
     save_review(job, cues)
-    summary = summary_begun(job, cues, voices)
+    summary = summary_begun(job, cues or as_cues(written), voices)
     report("writing")
     write_outputs(job, Made(cues, said.words, info, rules, written), report)
     summary.join()

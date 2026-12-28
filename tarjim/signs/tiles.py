@@ -21,6 +21,18 @@ TALLEST = 1600  # rows: a picture narrower than any phone's is made no larger th
 MOST = 9000  # frames, five hours of them: what is past that is not looked at
 
 
+class Pace(NamedTuple):
+    """How often a frame is looked at, and how unlike the last it must be."""
+    every: float = EVERY
+    same: float = SAME
+
+
+USUAL = Pace()
+# Where captions tell the story: one may be up for under three seconds, and two over the same
+# still picture differ in little more than their letters (2026-12-28).
+CLOSE = Pace(1.0, 0.4)
+
+
 class Shot(NamedTuple):
     at: float
     until: float  # when the next that differs was taken
@@ -37,10 +49,10 @@ def rows_for(shape: tuple[int, int]) -> int:
     return min(TALLEST, max(2, 2 * round(WIDE * height / width / 2)))
 
 
-def taken(video: Path, rows: int) -> Iterator[np.ndarray]:
+def taken(video: Path, rows: int, every: float = EVERY) -> Iterator[np.ndarray]:
     child = subprocess.Popen(
         [tool("ffmpeg"), "-hide_banner", "-loglevel", "error", *source(video), "-an", "-sn", "-vf",
-         f"fps=1/{EVERY:g}:round=down,scale={WIDE}:{rows}:flags=area,format=gray", "-f",
+         f"fps=1/{every:g}:round=down,scale={WIDE}:{rows}:flags=area,format=gray", "-f",
          "rawvideo", "-"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE)
     assert child.stdout is not None
     try:
@@ -55,23 +67,23 @@ def taken(video: Path, rows: int) -> Iterator[np.ndarray]:
         child.wait()
 
 
-def sheets_of(video: Path, shape: tuple[int, int]) -> list[Sheet]:
-    """A frame every EVERY seconds, one that shows the same as the last left out. Only the frames
+def sheets_of(video: Path, shape: tuple[int, int], pace: Pace = USUAL) -> list[Sheet]:
+    """A frame every so many seconds, one that shows the same as the last left out. Only the frames
     of the sheet being filled are held as pictures: a long film's all at once were most of a
     gigabyte. None of a strip too narrow to be a video (2026-12-28)."""
     done: list[Sheet] = []
     if rows_for(shape) >= TALLEST:
         return done
     kept: list[Shot] = []
-    for n, picture in enumerate(taken(video, rows_for(shape))):
-        at = n * EVERY
-        if kept and np.abs(picture.astype(np.int16) - kept[-1].picture).mean() < SAME:
-            kept[-1] = kept[-1]._replace(until=at + EVERY)
+    for n, picture in enumerate(taken(video, rows_for(shape), pace.every)):
+        at = n * pace.every
+        if kept and np.abs(picture.astype(np.int16) - kept[-1].picture).mean() < pace.same:
+            kept[-1] = kept[-1]._replace(until=at + pace.every)
             continue
         if len(kept) == A_SHEET:
             done.append(filled(kept))
             kept = []
-        kept.append(Shot(at, at + EVERY, picture))
+        kept.append(Shot(at, at + pace.every, picture))
     return [*done, filled(kept)] if kept else done
 
 

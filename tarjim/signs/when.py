@@ -83,14 +83,21 @@ def read_at(video: Path, sign: Sign, client: Any, times: list[float]) -> list[fl
     return sorted(got[n - 1][0] for n in numbers if 0 < n <= len(got))
 
 
-def timed(video: Path, sign: Sign, client: Any) -> Sign:
+def unbroken(times: list[float], last: bool) -> list[float]:
+    """The last run of them, or the first: a frame named by mistake stands apart (2026-12-28: a
+    caption came up over the one before it)."""
+    ends = [n for n, (one, after) in enumerate(pairwise(times), start=1) if after - one > 2 * STEP]
+    return times[ends[-1]:] if ends and last else times[:ends[0]] if ends else times
+
+
+def timed(video: Path, sign: Sign, client: Any, longest: float = LONGEST) -> Sign:
     """Its first and last readable moments, looked for round the frames it was found in."""
     edges = (steps(sign.start - EVERY, sign.start + EVERY / 2),
              steps(sign.end - EVERY * 1.5, sign.end + EVERY / 2))
     opening, closing = together(lambda times: read_at(video, sign, client, times), edges)
-    start = opening[0] if opening else sign.start
-    end = closing[-1] + STEP / 2 if closing else sign.end
-    return replace(sign, start=start, end=min(max(end, start), start + LONGEST))
+    start = unbroken(opening, last=True)[0] if opening else sign.start
+    end = unbroken(closing, last=False)[-1] + STEP / 2 if closing else sign.end
+    return replace(sign, start=start, end=min(max(end, start), start + longest))
 
 
 class Scene(NamedTuple):
@@ -99,6 +106,7 @@ class Scene(NamedTuple):
     end: float
     taken: list[Box]
     hair: Sequence[Box] = ()  # covered only when nothing else is free
+    faces: Sequence[Box] = ()  # those of `taken`
 
 
 def cuts(video: Path, sign: Sign) -> list[float]:
@@ -122,13 +130,13 @@ def usual(changes: list[float]) -> float:
     return median(changes) if changes else 0.0
 
 
-def scenes(video: Path, sign: Sign, client: Any) -> list[Scene]:
+def scenes(video: Path, sign: Sign, client: Any, most: int = MOST_SCENES) -> list[Scene]:
     """A title may stay up over several shots, each with its faces elsewhere (2026-12-28: five of a
     film's fifteen found no one place free in all of theirs)."""
     edges = [sign.start, *cuts(video, sign), sign.end]
     spans = [(first, last) for first, last in pairwise(edges)
              if last - first >= STEP / 2]
-    got = together(lambda span: scene(video, sign, span, client), spans[:MOST_SCENES])
+    got = together(lambda span: scene(video, sign, span, client), spans[:most])
     looked = [one for one in got if one is not None]
     if not looked:
         raise LookupError("not read in any of its shots")
@@ -150,7 +158,7 @@ def scene(video: Path, sign: Sign, span: tuple[float, float], client: Any) -> Sc
     rows = [(row["kind"], box) for one in said for row in one["boxes"]
             if (box := box_of(row["box"])) is not None]
     return Scene(*span, [box for kind, box in rows if kind != "hair"],
-                 [box for kind, box in rows if kind == "hair"])
+                 *([box for kind, box in rows if kind == one] for one in ("hair", "face")))
 
 
 def box_of(sides: list[int]) -> Box | None:

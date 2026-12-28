@@ -41,6 +41,7 @@ class Sign:
     what: str = ""
     shown: str = ""  # its translation
     lines: tuple[str, ...] = field(default=())
+    size: float = 1.0  # of its letters, made smaller where there is no room for them
     middle: tuple[int, int] = (0, 0)  # where its translation is centred, in the picture's pixels
 
 
@@ -84,13 +85,13 @@ def joined(found: list[Sign]) -> list[Sign]:
     return whole
 
 
-def written(sheets: list[Sheet], client: Any) -> list[Sign]:
+def written(sheets: list[Sheet], client: Any, task: str = TASK) -> list[Sign]:
     found: list[Sign] = []
 
     def one(some: Sheet) -> None:
         checkpoint()
         try:
-            rows = client.ask(TASK.format(count=len(some.spans)), some.picture, SCHEMA)
+            rows = client.ask(task.format(count=len(some.spans)), some.picture, SCHEMA)
             found.extend(Sign(*span, " ".join(str(row["text"]).split()),
                               str(row["what"])) for row in rows if row["needed"]
                          and str(row["text"]).strip() and 0 < int(row["frame"]) <= len(some.spans)

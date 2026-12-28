@@ -17,11 +17,13 @@ from tarjim.render.mark import Mark
 from tarjim.rules import rules_for
 from tarjim.signs import find, place, run, say, spans, tiles, when
 from tarjim.signs.find import Sign
+from tarjim.signs.place import Pen
 from tarjim.signs.when import Box, Scene
 from tarjim.translate.prompt import Brief
 
 CANVAS = Canvas(1920, 1080)
 RULES = rules_for(language("ar"))
+PEN = Pen(CANVAS, RULES)
 INFO = media.VideoInfo(1920, 1080, 600.0)
 CUES = [Cue(10.0, 12.0, [Word("Read this, please.", 10.0, 12.0)], "اقرا هذا.")]
 SIGN = Sign(10.0, 14.0, "THE NINTH NIGHT", "title: the time", "الليلة التاسعة")
@@ -112,39 +114,39 @@ def test_words_in_the_picture_cannot_close_their_place_in_the_question() -> None
 
 
 def covers(sign: Sign, box: Box) -> bool:
-    mine = place.room_of(sign, CANVAS, RULES)
+    mine = place.room_of(sign, PEN)
     return mine.top < box.bottom and mine.bottom > box.top and (
         mine.left < box.right and mine.right > box.left)
 
 
 def test_it_goes_to_the_top_and_moves_off_a_face_and_writing() -> None:
-    free = place.placed(SIGN, [], CANVAS, RULES)
+    free = place.placed(SIGN, [], PEN)
     assert free is not None and abs(free.middle[0] - 960) < 30 and free.middle[1] < 150
     face, page = Box(0.0, 0.35, 0.4, 0.65), Box(0.0, 0.66, 0.5, 1.0)
-    moved = place.placed(SIGN, [face, page], CANVAS, RULES)
+    moved = place.placed(SIGN, [face, page], PEN)
     assert moved is not None and not covers(moved, face) and not covers(moved, page)
 
 
 def test_it_is_left_out_where_nothing_is_free() -> None:
-    assert place.placed(SIGN, [Box(0.0, 0.0, 1.0, 1.0)], CANVAS, RULES) is None
+    assert place.placed(SIGN, [Box(0.0, 0.0, 1.0, 1.0)], PEN) is None
 
 
 @pytest.mark.parametrize("canvas", [CANVAS, replace(CANVAS, top=True, margin=54),
                                     Canvas(1080, 1920)])
 def test_the_subtitle_and_the_mark_stay_clear(canvas: Canvas) -> None:
     mark = Mark(30, 30, 48)
-    taken = place.drawn_already(canvas, mark)
-    found = place.placed(replace(SIGN, shown="رسالة طويلة شوي من صديقه القديم"), taken, canvas,
-                         RULES)
+    taken = place.drawn_already(Pen(canvas, RULES), mark)
+    found = place.placed(replace(SIGN, shown="رسالة طويلة شوي من صديقه القديم"), taken,
+                         Pen(canvas, RULES))
     assert found is not None
-    mine = place.room_of(found, canvas, RULES)
+    mine = place.room_of(found, Pen(canvas, RULES))
     assert not any(place.meets(mine, box) for box in taken)
 
 
 def test_it_is_drawn_as_a_card_of_its_own_beside_the_subtitles() -> None:
     plain_file = render_ass(CUES, CANVAS, RULES)
-    assert run.drawn(plain_file, [], (CANVAS, None), RULES) == plain_file
-    text = run.drawn(plain_file, [(SIGN, ALL_FREE)], (CANVAS, None), RULES)
+    assert run.drawn(plain_file, [], None, PEN) == plain_file
+    text = run.drawn(plain_file, [(SIGN, ALL_FREE)], None, PEN)
     assert text.count("\nStyle: ") == 2 and text.index("Style: Sign") < text.index("[Events]")
     line = text.strip().splitlines()[-1]
     assert ",Sign," in line and "\\an5\\pos(" in line and "الليلة التاسعة" in line
@@ -154,7 +156,7 @@ def test_it_is_drawn_as_a_card_of_its_own_beside_the_subtitles() -> None:
 def test_two_at_once_do_not_cover_each_other(capsys: pytest.CaptureFixture[str]) -> None:
     other = replace(SIGN, shown="طروادة")
     text = run.drawn(render_ass(CUES, CANVAS, RULES), [(SIGN, ALL_FREE), (other, ALL_FREE)],
-                     (CANVAS, None), RULES)
+                     None, PEN)
     spots = [line.split("\\pos(")[1].split(")")[0] for line in text.splitlines()
              if "\\pos(" in line]
     assert len(set(spots)) == 2 and "2 of 2 shown" in capsys.readouterr().out
@@ -202,7 +204,7 @@ LEFT, RIGHT = Box(0.0, 0.0, 1.0, 0.55), Box(0.0, 0.45, 1.0, 1.0)
 
 
 def cards(*scenes: Scene) -> list[Sign]:
-    return spans.cards(SIGN, spans.Room(scenes, [], [], CANVAS, RULES))
+    return spans.cards(SIGN, spans.Room(scenes, [], [], PEN))
 
 
 def test_a_title_over_several_shots_moves_only_where_a_face_takes_its_place() -> None:
