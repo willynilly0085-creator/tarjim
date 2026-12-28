@@ -1,5 +1,6 @@
 """Another program's buttons in the same bot: its owner's answers reach it, and only those."""
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -40,7 +41,9 @@ def test_a_press_is_written_for_its_program_and_the_button_stops_spinning(folder
     file = folder / "70.json"
     assert json.loads(file.read_text(encoding="utf-8")) == {
         "data": "guard:yes:5", "text": "", "said": 0, "message": 9, "by": OWNER, "chat": OWNER}
-    assert file.stat().st_mode & 0o077 == 0 and bot.calls == ["answerCallbackQuery"]
+    assert bot.calls == ["answerCallbackQuery"]
+    if os.name == "posix":  # Windows keeps a person's folder to them by other means
+        assert file.stat().st_mode & 0o077 == 0
 
 
 def test_words_in_reply_to_its_message_are_too(folder: Path) -> None:
