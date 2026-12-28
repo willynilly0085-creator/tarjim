@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from tarjim.config import save, setting
-from tarjim.phone import large
+from tarjim.phone import handed, large
 from tarjim.phone.bot import Inbox, Pairing
 from tarjim.phone.progress import SENDING, Follower, Jobs
 from tarjim.phone.telegram import Bot, TelegramError, note, well_formed
@@ -63,9 +63,10 @@ class Service:
 
     def receive(self, bot: Bot) -> None:
         for update in bot.updates(int(setting("phone_offset") or 0)):
+            another_s = handed.over(bot, update)  # written before Telegram is told it was read
             save("phone_offset", str(int(update["update_id"]) + 1))
             try:
-                if self.inbox is not None:
+                if self.inbox is not None and not another_s:
                     self.inbox.handle(bot, update)
             except Exception as error:
                 note("answering a message", error)
