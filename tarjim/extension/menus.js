@@ -4,7 +4,9 @@ import { TEXT } from "./textcard.js";
 export const ROOT = "tarjim";
 export const OTHER = "tarjim-other";
 const MORE = "tarjim-more";
-export const CONTEXTS = ["link", "video", "audio", "page"];
+// "selection" too: a browser drops "page" once any text is selected, and the video's
+// choices were gone with it (the owner, 2026-12-29).
+export const CONTEXTS = ["link", "video", "audio", "page", "selection"];
 const ITEMS = [
   ["srt", "menuSrt"],
   ["burn", "menuBurn"],
@@ -61,6 +63,7 @@ async function build() {
   await new Promise((resolve) => chrome.contextMenus.removeAll(resolve));
   await create({ id: ROOT, title, contexts: CONTEXTS });
   const key = (id) => ITEMS.find(([item]) => item === id)[1];
+  await create({ id: TEXT, parentId: ROOT, title: t("textMenu"), contexts: ["selection"] });
   await create({ id: first, parentId: ROOT, title: t(key(first)), contexts: CONTEXTS });
   await create({ id: MORE, parentId: ROOT, title: t("menuMore"), contexts: CONTEXTS });
   for (const id of kinds.filter((kind) => kind !== first)) {
@@ -68,7 +71,6 @@ async function build() {
   }
   await create({ id: "tarjim-line", parentId: ROOT, type: "separator", contexts: CONTEXTS });
   await create({ id: OTHER, parentId: ROOT, title: t("menuOther"), contexts: CONTEXTS });
-  await create({ id: TEXT, title: t("textMenu"), contexts: ["selection"] });
 }
 
 export const isMode = (id) => ITEMS.some(([mode]) => mode === id);
