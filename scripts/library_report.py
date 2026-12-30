@@ -2,7 +2,8 @@
 
 Run by the owner's scheduled task (see scripts/windows/library-report.cmd); nothing here runs for
 people who use tarjim. It reads only public release data and the versions installed here:
-known vulnerabilities in the tested Python libraries, how many of them have newer releases,
+known vulnerabilities in the tested Python libraries, those with newer releases
+(library_updates.py),
 yt-dlp, Node.js, ffmpeg, tarjim's Python, the subscription programs, the last GitHub check, and
 how many take tarjim from GitHub (github_numbers.py).
     python -P scripts/library_report.py            send it
@@ -14,7 +15,6 @@ import shutil
 import subprocess
 import sys
 import sysconfig
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import requests
@@ -22,16 +22,15 @@ import requests
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts import github_numbers  # noqa: E402
+from scripts.library_updates import numbers, updates  # noqa: E402
 from tarjim.config import setting  # noqa: E402
 from tarjim.pins import python as target_python  # noqa: E402
 
 PINS = ROOT / "tarjim" / "constraints.txt"
 KNOWN = ROOT / ".github" / "audit-known.txt"
-PIN = re.compile(r"^([A-Za-z0-9_.-]+)==([^\s;]+)")
 NPM = {"Claude Code": "@anthropic-ai/claude-code", "Codex": "@openai/codex",
        "Copilot": "@github/copilot"}
 TIMEOUT = 20
-OUR_MINOR = int(target_python().split(".")[1])  # the minor of the Python tarjim runs on
 
 
 def run(*command: str) -> str:
@@ -41,25 +40,6 @@ def run(*command: str) -> str:
     done = subprocess.run([found, *command[1:]], capture_output=True, text=True, encoding="utf-8",
                           errors="replace", timeout=300, check=False)
     return done.stdout
-
-
-def numbers(version: str) -> tuple[int, ...]:
-    return tuple(int(n) for n in re.findall(r"\d+", version)[:4])
-
-
-def pypi(name: str) -> tuple[str, str]:
-    """The newest version and the Pythons it supports."""
-    try:
-        info = requests.get(f"https://pypi.org/pypi/{name}/json", timeout=TIMEOUT).json()["info"]
-    except (requests.RequestException, ValueError, KeyError):
-        return "", ""
-    return str(info.get("version") or ""), str(info.get("requires_python") or "")
-
-
-def needs(supported: str) -> str:
-    """Why a newer version cannot be taken yet: it needs a newer Python than tarjim runs on."""
-    found = re.search(r">=\s*3\.(\d+)", supported)
-    return f" (تحتاج بايثون 3.{found[1]})" if found and int(found[1]) > OUR_MINOR else ""
 
 
 def audited(*source: str) -> set[tuple[str, str, str, str]]:
@@ -78,16 +58,6 @@ def vulnerabilities() -> list[str]:
              | audited("--path", sysconfig.get_paths()["purelib"]))
     return [f"{name} {version}: {vid} (الإصلاح {fix or 'غير موجود'})"
             for name, version, vid, fix in sorted(found) if vid not in accepted]
-
-
-def outdated() -> list[str]:
-    pins = [m.groups() for line in PINS.read_text(encoding="utf-8").splitlines()
-            if (m := PIN.match(line))]
-    with ThreadPoolExecutor(max_workers=16) as pool:
-        newest = list(pool.map(pypi, [name for name, _ in pins]))
-    return [f"{name} {have} ← {new}{needs(supported)}"
-            for (name, have), (new, supported) in zip(pins, newest, strict=True)
-            if new and numbers(new) > numbers(have)]
 
 
 def node() -> str:
@@ -164,10 +134,10 @@ def downloads() -> list[str]:
 
 
 def compose() -> str:
-    new_risks, behind, apps = vulnerabilities(), outdated(), programs()
+    new_risks, newer, apps = vulnerabilities(), updates(), programs()
     verdict = ["كل شي سليم: ما فيه ثغرة جديدة.", ""] if not new_risks else []
     body = [*section("ثغرات جديدة تحتاج تحديث", new_risks),
-            *section("مكتبات لها نسخة أحدث (تنحدث مع الإصدار الجاي بعد الاختبار)", behind),
+            *[line for title, lines in newer.items() for line in section(title, lines)],
             *section("برامج الاشتراكات", apps)]
     status = [node(), ffmpeg(), python(), checks()]
     return "\n".join(["تقرير مكتبات ترجم اليومي", "", *verdict, *body, *downloads(), *status])
