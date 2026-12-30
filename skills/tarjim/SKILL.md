@@ -27,6 +27,15 @@ not translate the video yourself.
      below). Show them, ask which one, then call again with `quality` set to their pick
      (`1080`, `720`, `audio` for subtitles only, or `default`).
    - Follow with `translation_status` until it is `done`; then `open_result` or `read_subtitles`.
+   - Steer a job with `control_translation(job_id, action)`:
+     - `pause`, `resume` and `cancel` are for a job still queued or running. A cancel also removes
+       the files that job made so far, so use it only when the person asks to stop the job.
+     - `retry` starts a failed or cancelled job again with the settings it was ordered with.
+       `listen_again` does the same for any ended job but forgets what was heard, so offer it when
+       the subtitles missed speech. Both answer with a new job `id`: follow that one.
+     - `remove` takes an ended job off the list; its video and subtitle files stay.
+     - An `error` of 404 or 409 means the job is gone or its stage does not allow that action:
+       check `translation_status`.
    - A finished job carries `post`: a summary ready to post (`short` fits a tweet, `long` is a
      fuller post). Offer it when the person wants to share the video; `write_post_summaries("no")`
      turns it off.
